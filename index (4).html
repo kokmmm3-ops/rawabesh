@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>روابش ليبيا</title>
+<style>
+:root{--p:#026aa7;--a:#10b981;--bg:#f1f5f9;--c:#fff;--t:#1e293b;--m:#64748b;--b:#e2e8f0}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+body{background:var(--bg);color:var(--t);padding-bottom:95px}
+button{cursor:pointer;color:inherit}
+header{background:var(--c);padding:14px 18px;position:sticky;top:0;z-index:100;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 10px #0000000d}
+h1{font-size:1.15rem}
+.acts,.srow,.cacts,.chips{display:flex;gap:8px}
+.pill{border:1px solid var(--b);background:var(--bg);padding:7px 12px;border-radius:20px;font-size:.8rem;font-weight:700;text-decoration:none}
+.pill.on{background:#fef3c7;color:#b45309}
+.wrap{max-width:600px;margin:auto;padding:14px}
+.banner{background:#d97706;color:#fff;padding:12px 16px;border-radius:14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.banner p{font-size:.78rem}
+.banner button{background:#fff;color:#b45309;border:0;padding:8px 14px;border-radius:10px;font-weight:800;white-space:nowrap}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:14px}
+.tab{background:var(--c);border:1px solid var(--b);border-radius:12px;padding:10px 2px;font-weight:700;font-size:.76rem}
+.tab.active{background:var(--p);color:#fff}
+.sbox{background:var(--c);padding:12px;border-radius:14px;margin-bottom:16px}
+.srow{margin-bottom:10px}
+input,select{padding:10px;border:1px solid var(--b);border-radius:10px;font-size:.92rem;background:#fff;color:var(--t)}
+.srow input{flex:1;min-width:0}
+.chips{overflow-x:auto}
+.chip{background:var(--bg);border:0;padding:6px 14px;border-radius:20px;white-space:nowrap}
+.chip.active{background:#e0f2fe;color:var(--p)}
+.card{background:var(--c);border:1px solid var(--b);border-radius:14px;padding:16px;margin-bottom:12px}
+.card.vip{border:2px solid #f59e0b;background:#fffbeb}
+.card img{width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-bottom:10px}
+.card p{font-size:.9rem;color:var(--m);margin:6px 0 12px;overflow-wrap:anywhere}
+.cacts{flex-wrap:wrap}
+.abtn{flex:1;padding:9px;border-radius:8px;border:0;background:var(--bg);color:var(--t);text-align:center;text-decoration:none;font-size:.82rem;font-weight:700}
+.wa{background:#dcfce7;color:#15803d}
+.del{background:#ef4444;color:#fff}
+.fab{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--a);color:#fff;border:0;padding:14px 26px;border-radius:30px;font-weight:800;white-space:nowrap}
+.modal{display:none;position:fixed;inset:0;background:#0000008c;z-index:200;align-items:center;justify-content:center;padding:16px}
+.modal.open{display:flex}
+.mbody{background:var(--c);width:100%;max-width:460px;border-radius:16px;padding:20px;max-height:90vh;overflow-y:auto}
+.mhead{display:flex;justify-content:space-between;margin-bottom:14px}
+.cls{background:0;border:0;font-size:1.6rem}
+label{display:block;font-size:.85rem;font-weight:700;margin-bottom:12px}
+label input,label select{display:block;width:100%;margin-top:5px}
+#prev{width:100%;max-height:150px;object-fit:cover;border-radius:8px;margin-bottom:12px;display:none}
+.sub{width:100%;background:var(--p);color:#fff;border:0;padding:12px;border-radius:10px;font-weight:700}
+.empty{text-align:center;padding:40px 20px;color:var(--m)}
+#chat{z-index:210}#msgs{height:50vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}.msg{max-width:82%;padding:9px 12px;border-radius:12px;background:var(--bg);align-self:flex-end;overflow-wrap:anywhere}.msg.me{background:var(--p);color:#fff;align-self:flex-start}.msg img{display:block;max-width:100%;border-radius:8px}.bar{display:flex;gap:6px}.bar input[type=text],.bar input:not([type]){flex:1;min-width:0}.bar label{margin:0;padding:10px;cursor:pointer;font-size:1.2rem}.row{display:block;width:100%;text-align:right;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header><h1>🛡️ روابش ليبيا</h1>
+<div class="acts"><button id="admBtn" class="pill" onclick="toggleAdm()">إدارة</button><button class="pill" onclick="inbox()">رسائلي</button><a id="sup" target="_blank" class="pill">للدعم</a></div></header>
+<div class="wrap">
+<div class="banner"><div><h3>تبحث عن قطعة غيار نادرة؟</h3><p>انشر طلبك ليراه أصحاب الروابش والمحلات</p></div><button onclick="openM('requests')">+ اطلب قطعة</button></div>
+<div class="tabs">
+<button class="tab active" data-k="shops" onclick="sw('shops')">🏪<br>المحلات</button>
+<button class="tab" data-k="scrap" onclick="sw('scrap')">🚗<br>الروابش</button>
+<button class="tab" data-k="workshops" onclick="sw('workshops')">🔧<br>الورش</button>
+<button class="tab" data-k="ads" onclick="sw('ads')">📢<br>الإعلانات</button>
+<button class="tab" data-k="requests" onclick="sw('requests')">🔍<br>الطلبات</button>
+</div>
+<div class="sbox">
+<div class="srow"><input id="q" placeholder="ابحث بالاسم أو القطعة..." oninput="draw()"><select id="city" onchange="draw()"><option value="الكل">كل المناطق</option></select></div>
+<div class="chips" id="chips"></div>
+</div>
+<div id="list"></div>
+</div>
+<button class="fab" id="fab" onclick="openM()">+ أضف محل</button>
+<div id="mod" class="modal" onclick="if(event.target===this)closeM()">
+<div class="mbody">
+<div class="mhead"><h2 id="mTit"></h2><button class="cls" onclick="closeM()">&times;</button></div>
+<form id="frm" onsubmit="save(event)">
+<label><span id="nLbl"></span><input id="iName" required></label>
+<label>السيارات<select id="iCat"></select></label>
+<label>المنطقة<select id="iCity"></select></label>
+<label>صورة (اختياري)<input type="file" id="iPho" accept="image/*" onchange="upImg(event)"></label>
+<img id="prev" alt="">
+<label><span id="lLbl"></span><input id="iLoc" required></label>
+<label>الهاتف<input type="tel" id="iPh" maxlength="10" required placeholder="091XXXXXXX"></label>
+<label id="mGrp">رابط الخريطة (اختياري)<input type="url" id="iMap"></label>
+<button class="sub">حفظ ونشر</button>
+</form>
+</div>
+</div>
+<div id="chat" class="modal"><div class="mbody">
+<div class="mhead"><h3 id="cTit"></h3><button class="cls" onclick="closeChat()">&times;</button></div>
+<div id="msgs"></div>
+<div class="bar" id="bar"><label>📷<input type="file" accept="image/*" hidden onchange="sendImg(event)"></label><input id="txt" placeholder="اكتب رسالتك..." maxlength="1000"><button class="pill" onclick="sendText()">إرسال</button></div>
+</div></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getFirestore,collection,doc,addDoc,setDoc,getDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyCp16rtrW6v1FCGg4i2ENcndMBE9OOOL6w",authDomain:"rawabesh.firebaseapp.com",projectId:"rawabesh",storageBucket:"rawabesh.firebasestorage.app",messagingSenderId:"382800052455",appId:"1:382800052455:web:cb8afc58d93b3be057e242"});
+const auth=getAuth(app),db=getFirestore(app);
+const SUPPORT="218910218081";
+const $=id=>document.getElementById(id);
+const cfg={shops:['أضف محل','إضافة محل','اسم المحل','العنوان'],scrap:['أضف ربش','إضافة ربش','اسم الربش','الموقع'],workshops:['أضف ورشة','إضافة ورشة','اسم الورشة','الموقع'],ads:['أضف إعلان','نشر إعلان','القطعة / السيارة','السعر والتفاصيل'],requests:['اطلب قطعة','طلب قطعة نادرة','القطعة ونوع السيارة','تفاصيل إضافية']};
+const cities=['الماية','أبوصرة','جنزور','الزاوية','طرابلس','مصراتة','بنغازي','أخرى'],cats=['كوري','ياباني','ألماني','أمريكي','عام'];
+let me,adm=false,isAdmin=false,tab='shops',cat='الكل',imgB64='',data=[],chats=[],chat=null,stop=null;
+cities.forEach(c=>{$('city').add(new Option(c,c));$('iCity').add(new Option(c,c))});
+cats.forEach(c=>$('iCat').add(new Option(c,c)));
+['الكل',...cats].forEach(c=>{const b=document.createElement('button');b.className='chip'+(c===cat?' active':'');b.textContent=c;b.onclick=()=>{cat=c;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('active',x===b));draw()};$('chips').append(b)});
+$('sup').href='https://wa.me/'+SUPPORT;
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pic=s=>String(s||'').startsWith('data:image/')?`<img src="${esc(s)}" alt="">`:'';
+const fail=e=>{console.error(e);alert('تعذر الاتصال: '+(e.code||e.message))};
+function draw(){
+const q=$('q').value.trim().toLowerCase(),city=$('city').value;
+const rows=data.filter(i=>i.type===tab&&(cat==='الكل'||i.cat===cat)&&(city==='الكل'||i.city===city)&&(i.name+' '+i.loc).toLowerCase().includes(q)).sort((a,b)=>(b.vip?1:0)-(a.vip?1:0));
+$('list').innerHTML=rows.map(i=>`<div class="card ${i.vip?'vip':''}">${pic(i.img)}
+<h3>${i.vip?'⭐ ':''}${esc(i.name)}</h3><p>${esc(i.city)} · ${esc(i.cat)}<br>${esc(i.loc)}</p>
+<div class="cacts">${i.owner!==me?`<button class="abtn" onclick="startChat('${i.id}')">💬 مراسلة</button>`:''}
+<a class="abtn" href="tel:${esc(i.ph)}">اتصال</a><a class="abtn wa" target="_blank" href="https://wa.me/218${esc(String(i.ph).slice(1))}">واتساب</a>
+${/^https:\/\//.test(i.map)?`<a class="abtn" target="_blank" rel="noopener" href="${esc(i.map)}">الخريطة</a>`:''}
+${adm?`<button class="abtn" onclick="vip('${i.id}')">تمييز</button>`:''}
+${adm||i.owner===me?`<button class="abtn del" onclick="del('${i.id}')">حذف</button>`:''}
+</div></div>`).join('')||'<div class="empty">لا توجد نتائج، كن أول من يضيف.</div>';
+}
+function sw(k){tab=k;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.k===k));$('fab').textContent='+ '+cfg[k][0];draw()}
+function openM(k){if(k)sw(k);const c=cfg[tab];$('frm').reset();imgB64='';$('prev').style.display='none';$('mTit').textContent=c[1];$('nLbl').textContent=c[2];$('lLbl').textContent=c[3];$('mGrp').style.display=tab==='requests'?'none':'block';$('mod').classList.add('open')}
+function closeM(){$('mod').classList.remove('open')}
+function shrink(f){return new Promise((ok,no)=>{const img=new Image();img.onload=()=>{let w=Math.min(800,img.width),out;do{const cv=document.createElement('canvas');cv.width=w;cv.height=img.height*w/img.width;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);out=cv.toDataURL('image/jpeg',.6);w*=.8}while(out.length>390000);URL.revokeObjectURL(img.src);ok(out)};img.onerror=no;img.src=URL.createObjectURL(f)})}
+async function upImg(e){const f=e.target.files[0];if(!f)return;imgB64=await shrink(f);$('prev').src=imgB64;$('prev').style.display='block'}
+async function save(e){
+e.preventDefault();
+if(!me){alert('انتظر حتى يتم الاتصال.');return}
+const ph=$('iPh').value.trim();
+if(!/^09[1-5]\d{7}$/.test(ph)){alert('أدخل رقماً ليبياً صحيحاً من 10 أرقام.');return}
+const btn=e.target.querySelector('.sub');btn.disabled=true;
+try{await addDoc(collection(db,'items'),{owner:me,type:tab,name:$('iName').value.trim().slice(0,100),cat:$('iCat').value,city:$('iCity').value,loc:$('iLoc').value.trim().slice(0,500),ph,map:tab==='requests'?'':$('iMap').value.trim(),img:imgB64,vip:false,at:serverTimestamp()});closeM()}catch(err){fail(err)}
+btn.disabled=false;
+}
+function openChat(c){
+closeChat();chat=c;$('cTit').textContent=c.name;$('bar').style.display='flex';$('msgs').innerHTML='';$('chat').classList.add('open');
+stop=onSnapshot(query(collection(db,'chats',c.id,'messages'),orderBy('at')),s=>{$('msgs').innerHTML=s.docs.map(d=>{const m=d.data();return `<div class="msg ${m.from===me?'me':''}">${pic(m.img)}${esc(m.text)}</div>`}).join('');$('msgs').scrollTop=1e9},fail);
+}
+function closeChat(){if(stop)stop();stop=null;chat=null;$('chat').classList.remove('open')}
+function startChat(id){if(!me)return;const i=data.find(x=>x.id===id);openChat({id:id+'_'+me,item:id,name:i.name,owner:i.owner,customer:me})}
+function inbox(){
+closeChat();$('cTit').textContent='رسائلي';$('bar').style.display='none';
+$('msgs').innerHTML=chats.map((c,n)=>`<button class="abtn row" onclick="openInbox(${n})">${esc(c.name)} ${c.owner===me?'(من عميل '+esc(c.customer.slice(0,4))+')':''}<br><small>${esc(c.last)}</small></button>`).join('')||'<div class="empty">لا توجد رسائل بعد.</div>';
+$('chat').classList.add('open');
+}
+function openInbox(n){openChat(chats[n])}
+async function send(text,img){
+const c=chat;if(!c)return false;
+try{
+await setDoc(doc(db,'chats',c.id),{item:c.item,name:c.name,owner:c.owner,customer:c.customer,members:[c.customer,c.owner],last:text?text.slice(0,60):'📷 صورة',at:serverTimestamp()},{merge:true});
+await addDoc(collection(db,'chats',c.id,'messages'),{from:me,text,img,at:serverTimestamp()});return true;
+}catch(err){fail(err);return false}
+}
+async function sendText(){const t=$('txt').value.trim();if(!t)return;$('txt').value='';if(!await send(t,''))$('txt').value=t}
+async function sendImg(e){const f=e.target.files[0];e.target.value='';if(f)await send('',await shrink(f))}
+function toggleAdm(){
+if(!isAdmin){prompt('لتصبح مديراً أضف هذا المعرّف في Firestore داخل مجموعة admins:',me);return}
+adm=!adm;$('admBtn').classList.toggle('on',adm);$('admBtn').textContent=adm?'المدير نشط':'إدارة';draw();
+}
+const vip=id=>updateDoc(doc(db,'items',id),{vip:!data.find(x=>x.id===id).vip}).catch(fail);
+const del=id=>{if(confirm('حذف هذا العنصر؟'))deleteDoc(doc(db,'items',id)).catch(fail)};
+Object.assign(window,{draw,sw,openM,closeM,upImg,save,startChat,inbox,openInbox,closeChat,sendText,sendImg,toggleAdm,vip,del});
+draw();
+signInAnonymously(auth).then(async r=>{
+me=r.user.uid;
+onSnapshot(query(collection(db,'items'),orderBy('at','desc'),limit(100)),s=>{data=s.docs.map(d=>({id:d.id,...d.data()}));draw()},fail);
+onSnapshot(query(collection(db,'chats'),where('members','array-contains',me)),s=>{chats=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at?.seconds||9e12)-(a.at?.seconds||9e12))},fail);
+isAdmin=(await getDoc(doc(db,'admins',me))).exists();
+}).catch(fail);
+</script>
+</body>
+</html>
