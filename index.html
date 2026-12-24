@@ -1,4 +1,4 @@
-<!DOCTYPE html> 
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
@@ -10,31 +10,30 @@
 body{background:var(--bg);color:var(--t);padding-bottom:95px}
 button{cursor:pointer;color:inherit}
 header{background:linear-gradient(135deg,var(--pd),var(--p));color:#fff;padding:14px 16px;position:sticky;top:0;z-index:100;display:flex;justify-content:space-between;align-items:center;gap:8px;box-shadow:0 4px 14px #0f172a26}
-h1{font-size:1.02rem;line-height:1.35}
+h1{font-size:1rem;line-height:1.35}
 .acts,.srow,.cacts,.chips{display:flex;gap:8px}
-.pill{border:1px solid #ffffff33;background:#ffffff1a;color:#fff;padding:7px 11px;border-radius:20px;font-size:.78rem;font-weight:700;text-decoration:none;white-space:nowrap;position:relative}
-.pill.on{background:#f59e0b;color:#fff;border-color:#f59e0b}
+.pill{border:1px solid #ffffff33;background:#ffffff1a;color:#fff;padding:7px 11px;border-radius:20px;font-size:.78rem;font-weight:700;text-decoration:none;white-space:nowrap}
+.pill.on{background:#f59e0b;border-color:#f59e0b}
 .badge{background:var(--a);color:#fff;border-radius:10px;padding:1px 6px;font-size:.7rem;margin-right:4px}
 .wrap{max-width:620px;margin:auto;padding:14px}
-.banner{background:linear-gradient(135deg,#1e293b,#334155);color:#fff;padding:14px 16px;border-radius:16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;box-shadow:0 4px 12px #00000014}
+.banner{background:linear-gradient(135deg,#1e293b,#334155);color:#fff;padding:14px 16px;border-radius:16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .banner h3{font-size:.95rem;margin-bottom:3px;color:#fbbf24}
 .banner p{font-size:.78rem;color:#e2e8f0}
 .banner button{background:var(--a);color:#fff;border:0;padding:9px 14px;border-radius:12px;font-weight:800;white-space:nowrap;font-size:.82rem}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
-.tab{background:var(--c);border:1.5px solid var(--b);border-radius:14px;padding:11px 4px;font-weight:800;font-size:.78rem;box-shadow:0 2px 6px #00000008;transition:.15s;display:flex;flex-direction:column;align-items:center;gap:4px}
+.tab{background:var(--c);border:1.5px solid var(--b);border-radius:14px;padding:10px 4px;font-weight:800;font-size:.78rem;box-shadow:0 2px 6px #00000008;display:flex;flex-direction:column;align-items:center;gap:4px}
 .tab span.ico{font-size:1.35rem}
-.tab.active{background:var(--p);color:#fff;border-color:var(--p);box-shadow:0 4px 12px #0284c740}
-.sbox{background:var(--c);padding:12px;border-radius:16px;margin-bottom:16px;box-shadow:0 2px 8px #00000008}
+.tab.active{background:var(--p);color:#fff;border-color:var(--p)}
+.sbox{background:var(--c);padding:12px;border-radius:16px;margin-bottom:16px}
 .srow{margin-bottom:10px}
 input,select{padding:10px 12px;border:1px solid var(--b);border-radius:12px;font-size:.9rem;background:#f8fafc;color:var(--t)}
 .srow input{flex:1;min-width:0}
 .chips{overflow-x:auto;padding-bottom:2px}
 .chip{background:var(--bg);border:0;padding:6px 14px;border-radius:20px;white-space:nowrap;font-size:.82rem;font-weight:600}
 .chip.active{background:var(--pd);color:#fff}
-.card{background:var(--c);border:1px solid var(--b);border-radius:16px;padding:15px;margin-bottom:12px;box-shadow:0 2px 8px #00000008}
+.card{background:var(--c);border:1px solid var(--b);border-radius:16px;padding:15px;margin-bottom:12px}
 .card.vip{border:2px solid #f59e0b;background:#fffbeb}
 .card img{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:10px}
-.card h3{font-size:1.05rem;color:var(--pd)}
 .card p{font-size:.88rem;color:var(--m);margin:6px 0 12px;line-height:1.5;overflow-wrap:anywhere}
 .tag{display:inline-block;background:#e0f2fe;color:var(--p);padding:2px 8px;border-radius:6px;font-size:.75rem;font-weight:700;margin-left:4px}
 .cacts{flex-wrap:wrap;gap:6px}
@@ -43,18 +42,18 @@ input,select{padding:10px 12px;border:1px solid var(--b);border-radius:12px;font
 .wa{background:#16a34a;color:#fff}
 .call{background:var(--pd);color:#fff}
 .del{background:#ef4444;color:#fff}
-.fab{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,var(--a),#059669);color:#fff;border:0;padding:14px 28px;border-radius:30px;font-weight:800;font-size:.95rem;white-space:nowrap;box-shadow:0 6px 20px #10b98159;z-index:90}
-.modal{display:none;position:fixed;inset:0;background:#0f172a99;z-index:200;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(2px)}
+.fab{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--a);color:#fff;border:0;padding:14px 28px;border-radius:30px;font-weight:800;font-size:.95rem;white-space:nowrap;box-shadow:0 6px 20px #10b98159;z-index:90}
+.modal{display:none;position:fixed;inset:0;background:#0f172a99;z-index:200;align-items:center;justify-content:center;padding:16px}
 .modal.open{display:flex}
 .mbody{background:var(--c);width:100%;max-width:460px;border-radius:18px;padding:20px;max-height:90vh;overflow-y:auto}
 .mhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;border-bottom:1px solid var(--b);padding-bottom:10px}
-.cls{background:0;border:0;font-size:1.6rem;line-height:1}
+.cls{background:0;border:0;font-size:1.6rem}
 label{display:block;font-size:.85rem;font-weight:700;margin-bottom:12px}
 label input,label select{display:block;width:100%;margin-top:5px}
 #prev{width:100%;max-height:150px;object-fit:cover;border-radius:10px;margin-bottom:12px;display:none}
 .sub{width:100%;background:var(--p);color:#fff;border:0;padding:13px;border-radius:12px;font-weight:800;font-size:.95rem}
 .empty{text-align:center;padding:40px 20px;color:var(--m)}
-#chat{z-index:210}#msgs{height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px;padding:4px}.msg{max-width:82%;padding:9px 13px;border-radius:14px;background:var(--bg);align-self:flex-end;overflow-wrap:anywhere;font-size:.9rem}.msg.me{background:var(--p);color:#fff;align-self:flex-start}.msg img{display:block;max-width:100%;border-radius:10px;margin-bottom:4px}.bar{display:flex;gap:6px;align-items:center}.bar input[type=text],.bar input:not([type]){flex:1;min-width:0}.bar label{margin:0;padding:8px 10px;cursor:pointer;font-size:1.3rem;background:var(--bg);border-radius:12px}.bar button{background:var(--p);color:#fff;border:0;padding:10px 16px;border-radius:12px;font-weight:700}.row{display:block;width:100%;text-align:right;margin-bottom:8px;border-radius:12px;padding:12px}
+#chat{z-index:210}#msgs{height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}.msg{max-width:82%;padding:9px 13px;border-radius:14px;background:var(--bg);align-self:flex-end;overflow-wrap:anywhere;font-size:.9rem}.msg.me{background:var(--p);color:#fff;align-self:flex-start}.msg img{display:block;max-width:100%;border-radius:10px;margin-bottom:4px}.bar{display:flex;gap:6px;align-items:center}.bar input{flex:1;min-width:0}.bar label{margin:0;padding:8px 10px;cursor:pointer;font-size:1.3rem;background:var(--bg);border-radius:12px}.bar button{background:var(--p);color:#fff;border:0;padding:10px 16px;border-radius:12px;font-weight:700}.row{display:block;width:100%;text-align:right;margin-bottom:8px;border-radius:12px;padding:12px}
 </style>
 </head>
 <body>
@@ -105,17 +104,11 @@ label input,label select{display:block;width:100%;margin-top:5px}
 <div id="chat" class="modal"><div class="mbody">
 <div class="mhead"><h3 id="cTit"></h3><button class="cls" onclick="closeChat()">&times;</button></div>
 <div id="msgs"></div>
-<div class="bar" id="bar"><label title="إرسال صورة">📷<input type="file" accept="image/*" hidden onchange="sendImg(event)"></label><input id="txt" placeholder="اكتب رسالتك..." maxlength="1000" onkeydown="if(event.key==='Enter')sendText()"><button onclick="sendText()">إرسال</button></div>
+<div class="bar" id="bar"><label>📷<input type="file" accept="image/*" hidden onchange="sendImg(event)"></label><input id="txt" placeholder="اكتب رسالتك..." maxlength="1000"><button onclick="sendText()">إرسال</button></div>
 </div></div>
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {getFirestore,collection,doc,addDoc,setDoc,getDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-const app=initializeApp({apiKey:"AIzaSyCp16rtrW6v1FCGg4i2ENcndMBE9OOOL6w",authDomain:"rawabesh.firebaseapp.com",projectId:"rawabesh",storageBucket:"rawabesh.firebasestorage.app",messagingSenderId:"382800052455",appId:"1:382800052455:web:cb8afc58d93b3be057e242"});
-const auth=getAuth(app),db=getFirestore(app);
-const SUPPORT="218910218081";
-const $=id=>document.getElementById(id);
-const cfg={
-shops:['أضف محل','إضافة محل قطع غيار','اسم المحل','العنوان والتخصص'],
-scrap:['أضف ربش','إضافة ربش سيارات','اسم الربش','الموقع والأنواع المتوفرة'],
-trucks:['أضف روابش شاحنات','إضافة شاحنات / قطع غيار','اسم المحل أو القطعة','السعر والموقع والتفاصيل'],
+import {initializeApp} from "https://gstatic.com";
+import {getAuth,signInAnonymously} from "https://gstatic.com";
+import {getFirestore,collection,doc,addDoc,setDoc,getDoc,updateDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,serverTimestamp} from "https://gstatic.com";
+const app=initializeApp({apiKey:"AIzaSyCp16rtrW6v1FCGg4i2ENcndMBE9OOOL6w",authDomain:"https://firebaseapp.com",projectId:"rawabesh",storageBucket:"rawabesh.firebasestorage.app",messagingSenderId:"382800052455",appId:"1:382800052455:web:cb8afc58d93b3be057e242"});
+const auth=getAuth(app),db=getFirestore(app),SUPPORT="218910218081",$=id=>document.getElementById(id);
