@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
 <title>قطع غيار سيارات وشاحنات جديدة مستعملة رابش</title>
 <style>
 :root{--p:#0284c7;--pd:#0f172a;--a:#10b981;--bg:#f1f5f9;--c:#fff;--t:#1e293b;--m:#64748b;--b:#e2e8f0}
@@ -62,6 +62,14 @@ label input,label select{display:block;width:100%;margin-top:5px}
 .tbl img{width:100%;height:56px;object-fit:cover;border-radius:6px;cursor:pointer}
 .tbl button{border:0;border-radius:8px;padding:4px 7px;margin:3px 1px 0;font-size:.72rem}
 #role .mbody{text-align:center}#role .sub{margin-top:12px}
+:root{color-scheme:light}
+#chat{padding:8px}#chat .mbody{display:flex;flex-direction:column;height:100%;max-height:100%;padding:12px;overflow:hidden}
+#chat .mhead,#chat .bar{flex:none}#chat #msgs{flex:1;height:auto;min-height:0}
+#txt{color:#0f172a;-webkit-text-fill-color:#0f172a;background:#fff;font-size:16px}
+#msgs img{cursor:pointer}
+#view{z-index:300;flex-direction:column;gap:12px;background:#000e}
+#view img{max-width:100%;max-height:75vh}
+#view .acts a,#view .acts button{padding:12px 26px;border-radius:24px;border:0;font-weight:800;text-decoration:none;background:#fff;color:#0f172a}
 </style>
 </head>
 <body>
@@ -71,7 +79,7 @@ label input,label select{display:block;width:100%;margin-top:5px}
 <div class="acts">
 <button class="pill" onclick="install()" id="insBtn">📲 تثبيت</button>
 <button class="pill" id="roleBtn" onclick="askRole()">👤</button>
-<button id="admBtn" class="pill" onclick="toggleAdm()">إدارة</button>
+<button id="admBtn" style="display:none" class="pill" onclick="toggleAdm()">إدارة</button>
 <button class="pill" onclick="inbox()">💬 رسائلي<span id="msgCnt" class="badge" style="display:none">0</span></button>
 <a id="sup" target="_blank" class="pill">الدعم</a>
 </div>
@@ -117,6 +125,7 @@ label input,label select{display:block;width:100%;margin-top:5px}
 </form>
 </div>
 </div>
+<div id="view" class="modal"><img id="vImg" alt=""><div class="acts"><a id="vSave" download="rawabesh.jpg">⬇️ حفظ الصورة</a><button onclick="document.getElementById('view').classList.remove('open')">✕ إغلاق</button></div></div>
 <div id="role" class="modal"><div class="mbody">
 <h2>أهلاً بك في رابش</h2><p>كيف تريد الدخول؟</p>
 <button class="sub" onclick="setRole('customer')">👤 زبون / عميل</button>
@@ -253,6 +262,9 @@ function toggleAdm() { if (!isAdmin) { prompt('لتصبح مديراً أضف ه
 const sold = id => updateDoc(doc(db, 'items', id), {sold: !find(id).sold}).catch(fail);
 const vip = id => updateDoc(doc(db, 'items', id), {vip: !find(id).vip}).catch(fail);
 const del = id => { if (confirm('حذف هذا العنصر؟')) deleteDoc(doc(db, 'items', id)).catch(fail); };
+$('msgs').addEventListener('click', e => { if (e.target.tagName !== 'IMG') return; $('vImg').src = $('vSave').href = e.target.src; $('view').classList.add('open'); });
+const vv = window.visualViewport;
+if (vv) { const fit = () => { const c = $('chat').style; c.top = vv.offsetTop + 'px'; c.height = vv.height + 'px'; c.bottom = 'auto'; $('msgs').scrollTop = 1e9; }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
 Object.assign(window, {draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, askRole, setRole, zoom, toggleAdm, vip, del, showMine, share, openShop, leaveShop, shareShop, sold});
 draw();
 if (!role) askRole();
@@ -262,6 +274,7 @@ signInAnonymously(auth).then(async r => {
   onSnapshot(query(collection(db, 'items'), orderBy('at', 'desc'), limit(100)), s => { data = s.docs.map(d => ({id: d.id, ...d.data()})); draw(); }, fail);
   onSnapshot(query(collection(db, 'chats'), where('members', 'array-contains', me)), s => { chats = s.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => (b.at?.seconds || 9e12) - (a.at?.seconds || 9e12)); const b = $('msgCnt'); b.textContent = chats.length; b.style.display = chats.length ? 'inline-block' : 'none'; }, fail);
   isAdmin = (await getDoc(doc(db, 'admins', me))).exists();
+  if (isAdmin || location.hash === '#admin') $('admBtn').style.display = '';
 }).catch(fail);
 </script>
 </body>
