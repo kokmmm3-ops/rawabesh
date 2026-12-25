@@ -42,6 +42,8 @@ input,select{padding:10px 12px;border:1px solid var(--b);border-radius:12px;font
 .wa{background:#16a34a;color:#fff}
 .call{background:var(--pd);color:#fff}
 .del{background:#ef4444;color:#fff}
+.mine{width:100%;background:var(--c);border:1.5px solid var(--b);border-radius:14px;padding:11px;font-weight:800;margin-bottom:14px}
+.mine.on{background:var(--pd);color:#fff}
 .fab{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--a);color:#fff;border:0;padding:14px 28px;border-radius:30px;font-weight:800;font-size:.95rem;white-space:nowrap;box-shadow:0 6px 20px #10b98159;z-index:90}
 .modal{display:none;position:fixed;inset:0;background:#0f172a99;z-index:200;align-items:center;justify-content:center;padding:16px}
 .modal.open{display:flex}
@@ -78,7 +80,9 @@ label input,label select{display:block;width:100%;margin-top:5px}
 <button class="tab" data-k="newcars" onclick="sw('newcars')"><span class="ico">✨</span>سيارات جديدة</button>
 <button class="tab" data-k="usedcars" onclick="sw('usedcars')"><span class="ico">🚘</span>سيارات مستعملة</button>
 <button class="tab" data-k="requests" onclick="sw('requests')"><span class="ico">🔍</span>الطلبات</button>
+<button class="tab" data-k="towing" onclick="sw('towing')"><span class="ico">🆘</span>ونش وطوارئ</button>
 </div>
+<button class="mine" id="mineBtn" onclick="showMine()">📋 إعلاناتي</button>
 <div class="sbox">
 <div class="srow"><input id="q" placeholder="ابحث بالاسم، القطعة، الموديل..." oninput="draw()"><select id="city" onchange="draw()"><option value="الكل">كل المناطق</option></select></div>
 <div class="chips" id="chips"></div>
@@ -96,6 +100,7 @@ label input,label select{display:block;width:100%;margin-top:5px}
 <label>صورة (اختياري)<input type="file" id="iPho" accept="image/*" onchange="upImg(event)"></label>
 <img id="prev" alt="">
 <label><span id="lLbl"></span><input id="iLoc" required></label>
+<label id="pGrp">السعر بالدينار (اختياري)<input type="number" id="iPrice" min="0" inputmode="numeric"></label>
 <label>الهاتف<input type="tel" id="iPh" maxlength="10" required placeholder="091XXXXXXX"></label>
 <label id="mGrp">رابط الخريطة (اختياري)<input type="url" id="iMap"></label>
 <button class="sub">حفظ ونشر</button>
@@ -125,17 +130,19 @@ const auth = getAuth(app), db = getFirestore(app), SUPPORT = "218910218081", $ =
 const cfg = {
   shops: ['أضف محل', 'إضافة محل', 'اسم المحل', 'العنوان والتخصص'],
   scrap: ['أضف ربش', 'إضافة ربش', 'اسم الربش', 'الموقع والأنواع'],
-  trucks: ['أضف روابش شاحنات', 'إضافة شاحنات / قطع', 'اسم المحل أو القطعة', 'السعر والموقع'],
-  bikes: ['أضف دراجات نارية', 'إضافة دراجة / قطع', 'اسم الدراجة / القطعة', 'السعر والموقع'],
-  generators: ['أضف مولد كهربائي', 'إضافة مولد كهربائي', 'نوع وقدرة المولد', 'السعر والموقع'],
+  trucks: ['أضف روابش شاحنات', 'إضافة شاحنات / قطع', 'اسم المحل أو القطعة', 'الموقع والتفاصيل'],
+  bikes: ['أضف دراجات نارية', 'إضافة دراجة / قطع', 'اسم الدراجة / القطعة', 'الموقع والتفاصيل'],
+  generators: ['أضف مولد كهربائي', 'إضافة مولد كهربائي', 'نوع وقدرة المولد', 'الموقع والتفاصيل'],
   workshops: ['أضف ورشة', 'إضافة ورشة', 'اسم الورشة', 'الموقع والتخصص'],
-  newcars: ['أضف سيارة جديدة', 'نشر سيارة جديدة', 'نوع وموديل السيارة', 'السعر والمواصفات'],
-  usedcars: ['أضف سيارة مستعملة', 'نشر سيارة مستعملة', 'نوع وموديل السيارة', 'السعر والحالة والموقع'],
-  requests: ['اطلب قطعة', 'طلب قطعة أو سيارة', 'القطعة / السيارة المطلوبة', 'تفاصيل إضافية']
+  newcars: ['أضف سيارة جديدة', 'نشر سيارة جديدة', 'نوع وموديل السيارة', 'المواصفات'],
+  usedcars: ['أضف سيارة مستعملة', 'نشر سيارة مستعملة', 'نوع وموديل السيارة', 'الحالة والموقع'],
+  requests: ['اطلب قطعة', 'طلب قطعة أو سيارة', 'القطعة / السيارة المطلوبة', 'تفاصيل إضافية'],
+  towing: ['أضف خدمة طوارئ', 'إضافة ونش / طوارئ', 'اسم صاحب الخدمة', 'المنطقة ونوع الخدمة']
 };
+const priced = ['trucks', 'bikes', 'generators', 'newcars', 'usedcars'];
 const cities = ['الماية','أبوصرة','جنزور','الزاوية','طرابلس','مصراتة','بنغازي','سبها','أخرى'];
 const cats = ['كوري','ياباني','ألماني','أمريكي','شاحنات','دراجات','مولدات','عام'];
-let me, adm = false, isAdmin = false, tab = 'shops', cat = 'الكل', imgB64 = '', data = [], chats = [], chat = null, stop = null;
+let me, adm = false, isAdmin = false, mineOnly = false, tab = 'shops', cat = 'الكل', imgB64 = '', data = [], chats = [], chat = null, stop = null;
 cities.forEach(c => { $('city').add(new Option(c, c)); $('iCity').add(new Option(c, c)); });
 cats.forEach(c => $('iCat').add(new Option(c, c)));
 ['الكل', ...cats].forEach(c => {
@@ -153,15 +160,20 @@ const pic = s => String(s || '').startsWith('data:image/') ? `<img src="${esc(s)
 const fail = e => { console.error(e); alert('تعذر الاتصال: ' + (e.code || e.message)); };
 function draw() {
   const q = $('q').value.trim().toLowerCase(), city = $('city').value;
-  const rows = data.filter(i => i.type === tab && (cat === 'الكل' || i.cat === cat) && (city === 'الكل' || i.city === city) && (i.name + ' ' + i.loc).toLowerCase().includes(q)).sort((a, b) => (b.vip ? 1 : 0) - (a.vip ? 1 : 0));
-  $('list').innerHTML = rows.map(i => `<div class="card ${i.vip ? 'vip' : ''}">${pic(i.img)}<h3>${i.vip ? '⭐ ' : ''}${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span><span class="tag">${esc(i.cat)}</span><br>${esc(i.loc)}</p><div class="cacts">${i.owner !== me ? `<button class="abtn chatbtn" onclick="startChat('${i.id}')">💬 مراسلة وصور</button>` : ''}<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a>${/^https:\/\//.test(i.map) ? `<a class="abtn" target="_blank" rel="noopener" href="${esc(i.map)}">📍 الخريطة</a>` : ''}${adm ? `<button class="abtn" onclick="vip('${i.id}')">⭐ تمييز</button>` : ''}${adm || i.owner === me ? `<button class="abtn del" onclick="del('${i.id}')">حذف</button>` : ''}</div></div>`).join('') || '<div class="empty">لا توجد نتائج في هذا القسم حالياً، كن أول من يضيف.</div>';
+  $('mineBtn').classList.toggle('on', mineOnly);
+  $('mineBtn').textContent = mineOnly ? '↩️ الرجوع لكل الإعلانات' : '📋 إعلاناتي';
+  const match = i => mineOnly ? i.owner === me : i.type === tab && (cat === 'الكل' || i.cat === cat) && (city === 'الكل' || i.city === city) && (i.name + ' ' + i.loc).toLowerCase().includes(q);
+  const rows = data.filter(match).sort((a, b) => (b.vip ? 1 : 0) - (a.vip ? 1 : 0));
+  $('list').innerHTML = rows.map(i => `<div class="card ${i.vip ? 'vip' : ''}">${pic(i.img)}<h3>${i.vip ? '⭐ ' : ''}${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span><span class="tag">${esc(i.cat)}</span><br>${esc(i.loc)}</p><div class="cacts">${i.owner !== me ? `<button class="abtn chatbtn" onclick="startChat('${i.id}')">💬 مراسلة وصور</button>` : ''}<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a><button class="abtn" onclick="share('${i.id}')">📤 مشاركة</button>${/^https:\/\//.test(i.map) ? `<a class="abtn" target="_blank" rel="noopener" href="${esc(i.map)}">📍 الخريطة</a>` : ''}${adm ? `<button class="abtn" onclick="vip('${i.id}')">⭐ تمييز</button>` : ''}${adm || i.owner === me ? `<button class="abtn del" onclick="del('${i.id}')">حذف</button>` : ''}</div></div>`).join('') || `<div class="empty">${mineOnly ? 'ليس لديك إعلانات بعد.' : 'لا توجد نتائج في هذا القسم حالياً، كن أول من يضيف.'}</div>`;
 }
-function sw(k) { tab = k; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.k === k)); $('fab').textContent = '+ ' + cfg[k][0]; const a = {trucks: 'شاحنات', bikes: 'دراجات', generators: 'مولدات'}[k]; if (a) $('iCat').value = a; draw(); }
-function openM(k) { if (k) sw(k); const c = cfg[tab]; $('frm').reset(); const a = {trucks: 'شاحنات', bikes: 'دراجات', generators: 'مولدات'}[tab]; if (a) $('iCat').value = a; imgB64 = ''; $('prev').style.display = 'none'; $('mTit').textContent = c[1]; $('nLbl').textContent = c[2]; $('lLbl').textContent = c[3]; $('mGrp').style.display = tab === 'requests' ? 'none' : 'block'; $('mod').classList.add('open'); }
+function showMine() { mineOnly = !mineOnly; draw(); if (mineOnly) $('list').scrollIntoView({block: 'center'}); }
+function share(id) { const i = data.find(x => x.id === id); const text = `${i.name}\n${i.city} - ${i.loc}\n📞 ${i.ph}\n${location.href}`; if (navigator.share) navigator.share({text}).catch(() => {}); else window.open(WA + '?text=' + encodeURIComponent(text)); }
+function sw(k) { mineOnly = false; tab = k; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.k === k)); $('fab').textContent = '+ ' + cfg[k][0]; const a = {trucks: 'شاحنات', bikes: 'دراجات', generators: 'مولدات'}[k]; if (a) $('iCat').value = a; draw(); }
+function openM(k) { if (k) sw(k); const c = cfg[tab]; $('frm').reset(); const a = {trucks: 'شاحنات', bikes: 'دراجات', generators: 'مولدات'}[tab]; $('iCat').value = a || 'عام'; imgB64 = ''; $('prev').style.display = 'none'; $('mTit').textContent = c[1]; $('nLbl').textContent = c[2]; $('lLbl').textContent = c[3]; $('pGrp').style.display = priced.includes(tab) ? 'block' : 'none'; $('mGrp').style.display = tab === 'requests' ? 'none' : 'block'; $('mod').classList.add('open'); }
 function closeM() { $('mod').classList.remove('open'); }
 function shrink(f) { return new Promise((ok, no) => { const img = new Image(); img.onload = () => { let w = Math.min(800, img.width), out; do { const cv = document.createElement('canvas'); cv.width = w; cv.height = img.height * w / img.width; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); out = cv.toDataURL('image/jpeg', 0.6); w *= 0.8; } while (out.length > 390000); URL.revokeObjectURL(img.src); ok(out); }; img.onerror = no; img.src = URL.createObjectURL(f); }); }
 async function upImg(e) { const f = e.target.files[0]; if (!f) return; imgB64 = await shrink(f); $('prev').src = imgB64; $('prev').style.display = 'block'; }
-async function save(e) { e.preventDefault(); if (!me) { alert('انتظر حتى يتم الاتصال.'); return; } const ph = $('iPh').value.trim(); if (!/^09[1-5]\d{7}$/.test(ph)) { alert('أدخل رقماً ليبياً صحيحاً من 10 أرقام.'); return; } const btn = e.target.querySelector('.sub'); btn.disabled = true; try { await addDoc(collection(db, 'items'), { owner: me, type: tab, name: $('iName').value.trim().slice(0, 100), cat: $('iCat').value, city: $('iCity').value, loc: $('iLoc').value.trim().slice(0, 500), ph, map: tab === 'requests' ? '' : $('iMap').value.trim(), img: imgB64, vip: false, at: serverTimestamp() }); closeM(); } catch (err) { fail(err); } btn.disabled = false; }
+async function save(e) { e.preventDefault(); if (!me) { alert('انتظر حتى يتم الاتصال.'); return; } const ph = $('iPh').value.trim(); if (!/^09[1-5]\d{7}$/.test(ph)) { alert('أدخل رقماً ليبياً صحيحاً من 10 أرقام.'); return; } const price = priced.includes(tab) ? $('iPrice').value.trim() : ''; const loc = ((price ? `💰 ${price} د.ل - ` : '') + $('iLoc').value.trim()).slice(0, 500); const btn = e.target.querySelector('.sub'); btn.disabled = true; try { await addDoc(collection(db, 'items'), { owner: me, type: tab, name: $('iName').value.trim().slice(0, 100), cat: $('iCat').value, city: $('iCity').value, loc, ph, map: tab === 'requests' ? '' : $('iMap').value.trim(), img: imgB64, vip: false, at: serverTimestamp() }); closeM(); } catch (err) { fail(err); } btn.disabled = false; }
 function openChat(c) { closeChat(); chat = c; $('cTit').textContent = c.name; $('bar').style.display = 'flex'; $('msgs').innerHTML = ''; $('chat').classList.add('open'); stop = onSnapshot(query(collection(db, 'chats', c.id, 'messages'), orderBy('at')), s => { $('msgs').innerHTML = s.docs.map(d => { const m = d.data(); return `<div class="msg ${m.from === me ? 'me' : ''}">${pic(m.img)}${esc(m.text)}</div>`; }).join(''); $('msgs').scrollTop = 1e9; }, fail); }
 function closeChat() { if (stop) stop(); stop = null; chat = null; $('chat').classList.remove('open'); }
 function startChat(id) { if (!me) return; const i = data.find(x => x.id === id); openChat({id: id + '_' + me, item: id, name: i.name, owner: i.owner, customer: me}); }
@@ -173,7 +185,7 @@ async function sendImg(e) { const f = e.target.files[0]; e.target.value = ''; if
 function toggleAdm() { if (!isAdmin) { prompt('لتصبح مديراً أضف هذا المعرّف في Firestore داخل مجموعة admins:', me); return; } adm = !adm; $('admBtn').classList.toggle('on', adm); $('admBtn').textContent = adm ? 'المدير نشط' : 'إدارة'; draw(); }
 const vip = id => updateDoc(doc(db, 'items', id), {vip: !data.find(x => x.id === id).vip}).catch(fail);
 const del = id => { if (confirm('حذف هذا العنصر؟')) deleteDoc(doc(db, 'items', id)).catch(fail); };
-Object.assign(window, {draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, toggleAdm, vip, del});
+Object.assign(window, {draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, toggleAdm, vip, del, showMine, share});
 draw();
 signInAnonymously(auth).then(async r => {
   me = r.user.uid;
