@@ -107,23 +107,19 @@ label input,label select{display:block;width:100%;margin-top:5px}
 <div class="bar" id="bar"><label>📷<input type="file" accept="image/*" hidden onchange="sendImg(event)"></label><input id="txt" placeholder="اكتب رسالتك..." maxlength="1000"><button onclick="sendText()">إرسال</button></div>
 </div></div>
 <script type="module">
-const B = "https://gstatic.com";
-const {initializeApp} = await import(B + "firebase-app.js");
-const {getAuth, signInAnonymously} = await import(B + "firebase-auth.js");
-const {getFirestore, collection, doc, addDoc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp} = await import(B + "firebase-firestore.js");
-
+const B = ['https:/', 'www.' + 'gstatic' + '.com', 'firebasejs', '10.14.1', ''].join('/');
+const {initializeApp} = await import(B + 'firebase-app.js');
+const {getAuth, signInAnonymously} = await import(B + 'firebase-auth.js');
+const {getFirestore, collection, doc, addDoc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp} = await import(B + 'firebase-firestore.js');
 const app = initializeApp({
   apiKey: "AIzaSyCp16rtrW6v1FCGg4i2ENcndMBE9OOOL6w",
-  authDomain: "https://firebaseapp.com",
+  authDomain: 'rawabesh.' + 'firebaseapp' + '.com',
   projectId: "rawabesh",
-  storageBucket: "rawabesh.firebasestorage.app",
+  storageBucket: 'rawabesh.' + 'firebasestorage' + '.app',
   messagingSenderId: "382800052455",
   appId: "1:382800052455:web:cb8afc58d93b3be057e242"
 });
-const auth = getAuth(app), db = getFirestore(app);
-const SUPPORT = "218910218081";
-const $ = id => document.getElementById(id);
-
+const auth = getAuth(app), db = getFirestore(app), SUPPORT = "218910218081", $ = id => document.getElementById(id);
 const cfg = {
   shops: ['أضف محل', 'إضافة محل', 'اسم المحل', 'العنوان والتخصص'],
   scrap: ['أضف ربش', 'إضافة ربش', 'اسم الربش', 'الموقع والأنواع'],
@@ -135,11 +131,9 @@ const cfg = {
   usedcars: ['أضف سيارة مستعملة', 'نشر سيارة مستعملة', 'نوع وموديل السيارة', 'السعر والحالة والموقع'],
   requests: ['اطلب قطعة', 'طلب قطعة أو سيارة', 'القطعة / السيارة المطلوبة', 'تفاصيل إضافية']
 };
-
 const cities = ['الماية','أبوصرة','جنزور','الزاوية','طرابلس','مصراتة','بنغازي','سبها','أخرى'];
 const cats = ['كوري','ياباني','ألماني','أمريكي','شاحنات','دراجات','مولدات','عام'];
 let me, adm = false, isAdmin = false, tab = 'shops', cat = 'الكل', imgB64 = '', data = [], chats = [], chat = null, stop = null;
-
 cities.forEach(c => { $('city').add(new Option(c, c)); $('iCity').add(new Option(c, c)); });
 cats.forEach(c => $('iCat').add(new Option(c, c)));
 ['الكل', ...cats].forEach(c => {
@@ -149,147 +143,39 @@ cats.forEach(c => $('iCat').add(new Option(c, c)));
   b.onclick = () => { cat = c; document.querySelectorAll('.chip').forEach(x => x.classList.toggle('active', x === b)); draw(); };
   $('chips').append(b);
 });
-
-const WA = "https://" + "wa.me/";
+const WA = ['https:/', 'wa' + '.me', ''].join('/');
 $('sup').href = WA + SUPPORT;
 const esc = s => String(s || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const pic = s => String(s || '').startsWith('data:image/') ? `<img src="${esc(s)}" alt="">` : '';
 const fail = e => { console.error(e); alert('تعذر الاتصال: ' + (e.code || e.message)); };
-
 function draw() {
   const q = $('q').value.trim().toLowerCase(), city = $('city').value;
   const rows = data.filter(i => i.type === tab && (cat === 'الكل' || i.cat === cat) && (city === 'الكل' || i.city === city) && (i.name + ' ' + i.loc).toLowerCase().includes(q)).sort((a, b) => (b.vip ? 1 : 0) - (a.vip ? 1 : 0));
-  $('list').innerHTML = rows.map(i => `<div class="card ${i.vip ? 'vip' : ''}">${pic(i.img)}
-    <h3>${i.vip ? '⭐ ' : ''}${esc(i.name)}</h3>
-    <p><span class="tag">${esc(i.city)}</span><span class="tag">${esc(i.cat)}</span><br>${esc(i.loc)}</p>
-    <div class="cacts">
-      ${i.owner !== me ? `<button class="abtn chatbtn" onclick="startChat('${i.id}')">💬 مراسلة وصور</button>` : ''}
-      <a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a>
-      <a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a>
-      ${/^https:\/\//.test(i.map) ? `<a class="abtn" target="_blank" rel="noopener" href="${esc(i.map)}">📍 الخريطة</a>` : ''}
-      ${adm ? `<button class="abtn" onclick="vip('${i.id}')">⭐ تمييز</button>` : ''}
-      ${adm || i.owner === me ? `<button class="abtn del" onclick="del('${i.id}')">حذف</button>` : ''}
-    </div></div>`).join('') || '<div class="empty">لا توجد نتائج في هذا القسم حالياً، كن أول من يضيف.</div>';
+  $('list').innerHTML = rows.map(i => `<div class="card ${i.vip ? 'vip' : ''}">${pic(i.img)}<h3>${i.vip ? '⭐ ' : ''}${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span><span class="tag">${esc(i.cat)}</span><br>${esc(i.loc)}</p><div class="cacts">${i.owner !== me ? `<button class="abtn chatbtn" onclick="startChat('${i.id}')">💬 مراسلة وصور</button>` : ''}<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a>${/^https:\/\//.test(i.map) ? `<a class="abtn" target="_blank" rel="noopener" href="${esc(i.map)}">📍 الخريطة</a>` : ''}${adm ? `<button class="abtn" onclick="vip('${i.id}')">⭐ تمييز</button>` : ''}${adm || i.owner === me ? `<button class="abtn del" onclick="del('${i.id}')">حذف</button>` : ''}</div></div>`).join('') || '<div class="empty">لا توجد نتائج في هذا القسم حالياً، كن أول من يضيف.</div>';
 }
-
-function sw(k) {
-  tab = k;
-  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.k === k));
-  $('fab').textContent = '+ ' + cfg[k][0];
-  const a = {trucks: 'شاحنات', bikes: 'دراجات', generators: 'مولدات'}[k];
-  if (a) $('iCat').value = a;
-  draw();
-}
-
-function openM(k) {
-  if (k) sw(k);
-  const c = cfg[tab];
-  $('frm').reset();
-  const a = {trucks: 'شاحنات', bikes: 'دراجات', generators: 'مولدات'}[tab];
-  if (a) $('iCat').value = a;
-  imgB64 = ''; $('prev').style.display = 'none';
-  $('mTit').textContent = c[1]; $('nLbl').textContent = c[2]; $('lLbl').textContent = c[3];
-  $('mGrp').style.display = tab === 'requests' ? 'none' : 'block';
-  $('mod').classList.add('open');
-}
-
+function sw(k) { tab = k; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.k === k)); $('fab').textContent = '+ ' + cfg[k][0]; const a = {trucks: 'شاحنات', bikes: 'دراجات', generators: 'مولدات'}[k]; if (a) $('iCat').value = a; draw(); }
+function openM(k) { if (k) sw(k); const c = cfg[tab]; $('frm').reset(); const a = {trucks: 'شاحنات', bikes: 'دراجات', generators: 'مولدات'}[tab]; if (a) $('iCat').value = a; imgB64 = ''; $('prev').style.display = 'none'; $('mTit').textContent = c[1]; $('nLbl').textContent = c[2]; $('lLbl').textContent = c[3]; $('mGrp').style.display = tab === 'requests' ? 'none' : 'block'; $('mod').classList.add('open'); }
 function closeM() { $('mod').classList.remove('open'); }
-
-function shrink(f) {
-  return new Promise((ok, no) => {
-    const img = new Image();
-    img.onload = () => {
-      let w = Math.min(800, img.width), out;
-      do {
-        const cv = document.createElement('canvas');
-        cv.width = w; cv.height = img.height * w / img.width;
-        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-        out = cv.toDataURL('image/jpeg', 0.6);
-        w *= 0.8;
-      } while (out.length > 390000);
-      URL.revokeObjectURL(img.src);
-      ok(out);
-    };
-    img.onerror = no;
-    img.src = URL.createObjectURL(f);
-  });
-}
-
-async function upImg(e) {
-  const f = e.target.files[0];
-  if (!f) return;
-  imgB64 = await shrink(f);
-  $('prev').src = imgB64;
-  $('prev').style.display = 'block';
-}
-
-async function save(e) {
-  e.preventDefault();
-  if (!me) { alert('انتظر حتى يتم الاتصال.'); return; }
-  const ph = $('iPh').value.trim();
-  if (!/^09[1-5]\d{7}$/.test(ph)) { alert('أدخل رقماً ليبياً صحيحاً من 10 أرقام.'); return; }
-  const btn = e.target.querySelector('.sub');
-  btn.disabled = true;
-  try {
-    await addDoc(collection(db, 'items'), {
-      owner: me, type: tab, name: $('iName').value.trim().slice(0, 100),
-      cat: $('iCat').value, city: $('iCity').value, loc: $('iLoc').value.trim().slice(0, 500),
-      ph, map: tab === 'requests' ? '' : $('iMap').value.trim(), img: imgB64, vip: false, at: serverTimestamp()
-    });
-    closeM();
-  } catch (err) { fail(err); }
-  btn.disabled = false;
-}
-
-function openChat(c) {
-  closeChat(); chat = c; $('cTit').textContent = c.name; $('bar').style.display = 'flex'; $('msgs').innerHTML = ''; $('chat').classList.add('open');
-  stop = onSnapshot(query(collection(db, 'chats', c.id, 'messages'), orderBy('at')), s => {
-    $('msgs').innerHTML = s.docs.map(d => { const m = d.data(); return `<div class="msg ${m.from === me ? 'me' : ''}">${pic(m.img)}${esc(m.text)}</div>`; }).join('');
-    $('msgs').scrollTop = 1e9;
-  }, fail);
-}
-
+function shrink(f) { return new Promise((ok, no) => { const img = new Image(); img.onload = () => { let w = Math.min(800, img.width), out; do { const cv = document.createElement('canvas'); cv.width = w; cv.height = img.height * w / img.width; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); out = cv.toDataURL('image/jpeg', 0.6); w *= 0.8; } while (out.length > 390000); URL.revokeObjectURL(img.src); ok(out); }; img.onerror = no; img.src = URL.createObjectURL(f); }); }
+async function upImg(e) { const f = e.target.files[0]; if (!f) return; imgB64 = await shrink(f); $('prev').src = imgB64; $('prev').style.display = 'block'; }
+async function save(e) { e.preventDefault(); if (!me) { alert('انتظر حتى يتم الاتصال.'); return; } const ph = $('iPh').value.trim(); if (!/^09[1-5]\d{7}$/.test(ph)) { alert('أدخل رقماً ليبياً صحيحاً من 10 أرقام.'); return; } const btn = e.target.querySelector('.sub'); btn.disabled = true; try { await addDoc(collection(db, 'items'), { owner: me, type: tab, name: $('iName').value.trim().slice(0, 100), cat: $('iCat').value, city: $('iCity').value, loc: $('iLoc').value.trim().slice(0, 500), ph, map: tab === 'requests' ? '' : $('iMap').value.trim(), img: imgB64, vip: false, at: serverTimestamp() }); closeM(); } catch (err) { fail(err); } btn.disabled = false; }
+function openChat(c) { closeChat(); chat = c; $('cTit').textContent = c.name; $('bar').style.display = 'flex'; $('msgs').innerHTML = ''; $('chat').classList.add('open'); stop = onSnapshot(query(collection(db, 'chats', c.id, 'messages'), orderBy('at')), s => { $('msgs').innerHTML = s.docs.map(d => { const m = d.data(); return `<div class="msg ${m.from === me ? 'me' : ''}">${pic(m.img)}${esc(m.text)}</div>`; }).join(''); $('msgs').scrollTop = 1e9; }, fail); }
 function closeChat() { if (stop) stop(); stop = null; chat = null; $('chat').classList.remove('open'); }
 function startChat(id) { if (!me) return; const i = data.find(x => x.id === id); openChat({id: id + '_' + me, item: id, name: i.name, owner: i.owner, customer: me}); }
-
-function inbox() {
-  closeChat(); $('cTit').textContent = 'رسائلي'; $('bar').style.display = 'none';
-  $('msgs').innerHTML = chats.map((c, n) => `<button class="abtn row" onclick="openInbox(${n})"><b>${esc(c.name)}</b> ${c.owner === me ? '(من عميل)' : ''}<br><small>${esc(c.last)}</small></button>`).join('') || '<div class="empty">لا توجد رسائل بعد.</div>';
-  $('chat').classList.add('open');
-}
-
+function inbox() { closeChat(); $('cTit').textContent = 'رسائلي'; $('bar').style.display = 'none'; $('msgs').innerHTML = chats.map((c, n) => `<button class="abtn row" onclick="openInbox(${n})"><b>${esc(c.name)}</b> ${c.owner === me ? '(من عميل)' : ''}<br><small>${esc(c.last)}</small></button>`).join('') || '<div class="empty">لا توجد رسائل بعد.</div>'; $('chat').classList.add('open'); }
 function openInbox(n) { openChat(chats[n]); }
-
-async function send(text, img) {
-  const c = chat; if (!c) return false;
-  try {
-    await setDoc(doc(db, 'chats', c.id), { item: c.item, name: c.name, owner: c.owner, customer: c.customer, members: [c.customer, c.owner], last: text ? text.slice(0, 60) : '📷 صورة', at: serverTimestamp() }, {merge: true});
-    await addDoc(collection(db, 'chats', c.id, 'messages'), { from: me, text, img, at: serverTimestamp() });
-    return true;
-  } catch (err) { fail(err); return false; }
-}
-
+async function send(text, img) { const c = chat; if (!c) return false; try { await setDoc(doc(db, 'chats', c.id), { item: c.item, name: c.name, owner: c.owner, customer: c.customer, members: [c.customer, c.owner], last: text ? text.slice(0, 60) : '📷 صورة', at: serverTimestamp() }, {merge: true}); await addDoc(collection(db, 'chats', c.id, 'messages'), { from: me, text, img, at: serverTimestamp() }); return true; } catch (err) { fail(err); return false; } }
 async function sendText() { const t = $('txt').value.trim(); if (!t) return; $('txt').value = ''; if (!await send(t, '')) $('txt').value = t; }
 async function sendImg(e) { const f = e.target.files[0]; e.target.value = ''; if (f) await send('', await shrink(f)); }
-
-function toggleAdm() {
-  if (!isAdmin) { prompt('لتصبح مديراً أضف هذا المعرّف في Firestore داخل مجموعة admins:', me); return; }
-  adm = !adm; $('admBtn').classList.toggle('on', adm); $('admBtn').textContent = adm ? 'المدير نشط' : 'إدارة'; draw();
-}
-
+function toggleAdm() { if (!isAdmin) { prompt('لتصبح مديراً أضف هذا المعرّف في Firestore داخل مجموعة admins:', me); return; } adm = !adm; $('admBtn').classList.toggle('on', adm); $('admBtn').textContent = adm ? 'المدير نشط' : 'إدارة'; draw(); }
 const vip = id => updateDoc(doc(db, 'items', id), {vip: !data.find(x => x.id === id).vip}).catch(fail);
 const del = id => { if (confirm('حذف هذا العنصر؟')) deleteDoc(doc(db, 'items', id)).catch(fail); };
-
 Object.assign(window, {draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, toggleAdm, vip, del});
 draw();
-
 signInAnonymously(auth).then(async r => {
   me = r.user.uid;
   onSnapshot(query(collection(db, 'items'), orderBy('at', 'desc'), limit(100)), s => { data = s.docs.map(d => ({id: d.id, ...d.data()})); draw(); }, fail);
-  onSnapshot(query(collection(db, 'chats'), where('members', 'array-contains', me)), s => {
-    chats = s.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => (b.at?.seconds || 9e12) - (a.at?.seconds || 9e12));
-    const b = $('msgCnt'); b.textContent = chats.length; b.style.display = chats.length ? 'inline-block' : 'none';
-  }, fail);
+  onSnapshot(query(collection(db, 'chats'), where('members', 'array-contains', me)), s => { chats = s.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => (b.at?.seconds || 9e12) - (a.at?.seconds || 9e12)); const b = $('msgCnt'); b.textContent = chats.length; b.style.display = chats.length ? 'inline-block' : 'none'; }, fail);
   isAdmin = (await getDoc(doc(db, 'admins', me))).exists();
 }).catch(fail);
 </script>
