@@ -107,7 +107,8 @@ label input,label select{display:block;width:100%;margin-top:5px}
 <div class="bar" id="bar"><label>📷<input type="file" accept="image/*" hidden onchange="sendImg(event)"></label><input id="txt" placeholder="اكتب رسالتك..." maxlength="1000"><button onclick="sendText()">إرسال</button></div>
 </div></div>
 <script type="module">
-const B = ['https:/', 'www.' + 'gstatic' + '.com', 'firebasejs', '10.14.1', ''].join('/');
+const B = 'https://www.' + 'gstatic' + '.com/firebasejs/10.14.1/';
+
 const {initializeApp} = await import(B + 'firebase-app.js');
 const {getAuth, signInAnonymously} = await import(B + 'firebase-auth.js');
 const {getFirestore, collection, doc, addDoc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp} = await import(B + 'firebase-firestore.js');
@@ -143,7 +144,8 @@ cats.forEach(c => $('iCat').add(new Option(c, c)));
   b.onclick = () => { cat = c; document.querySelectorAll('.chip').forEach(x => x.classList.toggle('active', x === b)); draw(); };
   $('chips').append(b);
 });
-const WA = ['https:/', 'wa' + '.me', ''].join('/');
+const WA = 'https://' + 'wa' + '.me/';
+
 $('sup').href = WA + SUPPORT;
 const esc = s => String(s || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const pic = s => String(s || '').startsWith('data:image/') ? `<img src="${esc(s)}" alt="">` : '';
