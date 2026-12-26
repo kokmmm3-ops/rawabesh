@@ -75,6 +75,21 @@ label input,label select{display:block;width:100%;margin-top:5px}
 .tbl input{width:100%;padding:7px 3px;font-size:16px;text-align:center}
 .tbl .pick{margin:0;font-size:1.3rem;cursor:pointer}.tbl .pick input{display:none}
 #bulk .mbody{padding:12px}
+#chat{padding:0}#chat .mbody{max-width:620px;border-radius:0;padding:0}
+#chat .mhead{justify-content:flex-start;gap:12px;margin:0;padding:12px;box-shadow:0 2px 6px #0001}
+#chat .cls{color:#0084ff;font-weight:800}
+#chat #msgs{padding:12px;margin:0;gap:4px}
+#chat .msg{background:#e9ebee;border-radius:20px;max-width:78%;font-size:.95rem}
+#chat .msg.me{background:#0084ff;color:#fff}
+#chat .msg small{display:block;font-size:.65rem;opacity:.65;margin-top:2px}
+#chat audio{width:220px;max-width:100%;display:block}
+#chat .bar{padding:8px;border-top:1px solid var(--b);gap:4px}
+#chat .bar label,#chat .bar button{background:0;border:0;color:#0084ff;padding:6px;font-size:1.35rem;border-radius:50%}
+#chat #txt{border-radius:22px;background:#f0f2f5;min-width:60px}
+#chat #mic.rec{background:#ef4444;color:#fff}#cancel{display:none}
+#chat .row{display:flex;gap:12px;align-items:center;background:0;padding:8px 4px;margin:0}
+.av{width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#0084ff,#a033ff);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex:none}
+.row span{flex:1;min-width:0;text-align:right}.row small{display:block;color:var(--m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
 </style>
 </head>
 <body>
@@ -146,15 +161,15 @@ label input,label select{display:block;width:100%;margin-top:5px}
 <button class="sub" style="background:var(--a)" onclick="setRole('owner')">🏪 محل / صاحب مشروع</button>
 </div></div>
 <div id="bulk" class="modal"><div class="mbody">
-<div class="mhead"><h3>إضافة بضاعة</h3><button class="cls" onclick="closeBulk()">&times;</button></div>
+<div class="mhead"><h3 id="bTit">إضافة بضاعة</h3><button class="cls" onclick="closeBulk()">&times;</button></div>
 <table class="tbl"><thead><tr><th style="width:9%">#</th><th>القطعة</th><th style="width:17%">الكمية</th><th style="width:20%">السعر</th><th style="width:14%">صورة</th></tr></thead><tbody id="rows"></tbody></table>
-<button class="mine" onclick="addRow()">+ سطر جديد</button>
+<button class="mine" id="bAdd" onclick="addRow()">+ سطر جديد</button>
 <button class="sub" id="bSave" onclick="saveRows()">حفظ الكل</button>
 </div></div>
 <div id="chat" class="modal"><div class="mbody">
-<div class="mhead"><h3 id="cTit"></h3><button class="cls" onclick="closeChat()">&times;</button></div>
+<div class="mhead"><button class="cls" onclick="closeChat()">➜</button><h3 id="cTit"></h3></div>
 <div id="msgs"></div>
-<div class="bar" id="bar"><label>📷<input type="file" accept="image/*" hidden onchange="sendImg(event)"></label><input id="txt" placeholder="اكتب رسالتك..." maxlength="1000"><button onclick="sendText()">إرسال</button></div>
+<div class="bar" id="bar"><label title="الكاميرا">📷<input type="file" accept="image/*" capture="environment" onchange="sendImg(event)"></label><label title="الاستوديو">🖼️<input type="file" accept="image/*" onchange="sendImg(event)"></label><button id="mic" onclick="record()">🎤</button><button id="cancel" onclick="stopRec(false)">🗑️</button><input id="txt" placeholder="اكتب رسالة..." maxlength="1000"><button onclick="sendText()">➤</button></div>
 </div></div>
 <script>
 let ev = null;
@@ -274,7 +289,7 @@ function shopView(owned) {
   const body = items.map((i, n) => {
     const q = qtyOf(i), out = Number(i.soldN) || (i.sold ? q : 0), left = Math.max(0, q - out), p = (String(i.loc).match(/💰 ([\d.]+) د\.ل/) || [])[1];
     total += out;
-    const acts = mine ? `${left ? `<button onclick="sell('${i.id}')">✅ بيع</button>` : ''}${out ? `<button onclick="unsell('${i.id}')">↩️</button>` : ''}<button class="del" onclick="del('${i.id}')">حذف</button>` : left ? `<button class="chatbtn" onclick="startChat('${i.id}')">💬 اسأل</button>` : '';
+    const acts = mine ? `${left ? `<button onclick="sell('${i.id}')">✅ بيع</button>` : ''}${out ? `<button onclick="unsell('${i.id}')">↩️</button>` : ''}<button onclick="editItem('${i.id}')">✏️ تعديل</button><button class="del" onclick="del('${i.id}')">حذف</button>` : left ? `<button class="chatbtn" onclick="startChat('${i.id}')">💬 اسأل</button>` : '';
     return `<tr><td>${n + 1}</td><td><b>${esc(i.name)}</b><br>${acts}</td><td>${left || 'نفدت'}</td>${mine ? `<td>${out}</td>` : ''}<td>${p ? esc(p) + ' د.ل' : '-'}</td><td>${String(i.img || '').startsWith('data:image/') ? `<img src="${esc(i.img)}" alt="" onclick="zoom('${i.id}')">` : '-'}</td></tr>`;
   }).join('');
   return contact + `<table class="tbl"><tr><th style="width:8%">#</th><th>القطعة</th><th style="width:14%">المتوفر</th>${mine ? '<th style="width:13%">المباع</th>' : ''}<th style="width:17%">السعر</th><th style="width:17%">الصورة</th></tr>${body}</table>` + (mine ? `<div class="card"><h3>مجموع القطع المباعة: ${total}</h3></div>` : '');
@@ -290,7 +305,30 @@ function sw(k) { closeShop(); mineOnly = false; tab = k; document.querySelectorA
 const num = v => Number(String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫', '.')) || 0;
 const goods = () => shopData.filter(x => x.id !== shop.id && x.type !== 'requests' && !shopTypes.includes(x.type)).sort((a, b) => (a.at?.seconds || 9e12) - (b.at?.seconds || 9e12));
 let base = 0;
-function openBulk() { base = goods().length; $('rows').innerHTML = ''; addRow(); $('bulk').classList.add('open'); }
+let editId = null;
+function bulkMode(id) { editId = id; $('bTit').textContent = id ? 'تعديل القطعة' : 'إضافة بضاعة'; $('bAdd').style.display = id ? 'none' : ''; $('bSave').textContent = id ? 'حفظ التعديل' : 'حفظ الكل'; $('bSave').disabled = false; }
+const soldOf = i => Number(i.soldN) || (i.sold ? qtyOf(i) : 0);
+function editItem(id) {
+  const i = find(id); bulkMode(id); base = goods().findIndex(x => x.id === id); $('rows').innerHTML = ''; addRow();
+  const tr = $('rows').firstElementChild;
+  tr.querySelector('.n').value = i.name;
+  tr.querySelector('.q').value = Math.max(0, qtyOf(i) - soldOf(i));
+  tr.querySelector('.p').value = (String(i.loc).match(/💰 ([\d.]+) د\.ل/) || [])[1] || '';
+  if (i.img) tr.querySelector('.pick span').textContent = '✅';
+  $('bulk').classList.add('open');
+}
+async function saveEdit() {
+  const i = find(editId), tr = $('rows').firstElementChild, name = tr.querySelector('.n').value.trim();
+  if (!i || !name) { alert('اكتب اسم القطعة.'); return; }
+  const left = Math.max(0, Math.floor(num(tr.querySelector('.q').value))), price = num(tr.querySelector('.p').value), out = soldOf(i);
+  const rest = String(i.loc).replace(/📦 \d+ - /, '').replace(/💰 [\d.]+ د\.ل - /, '');
+  const change = {name, loc: (`📦 ${left + out} - ` + (price > 0 ? `💰 ${price} د.ل - ` : '') + rest).slice(0, 500), sold: left === 0, soldN: out};
+  if (tr.img) change.img = tr.img;
+  $('bSave').disabled = true;
+  try { await updateDoc(doc(db, 'items', i.id), change); closeBulk(); } catch (err) { fail(err); }
+  $('bSave').disabled = false;
+}
+function openBulk() { bulkMode(null); base = goods().length; $('rows').innerHTML = ''; addRow(); $('bulk').classList.add('open'); }
 function closeBulk() { $('bulk').classList.remove('open'); }
 function renum() { [...$('rows').children].forEach((tr, n) => tr.cells[0].textContent = base + n + 1); }
 function addRow() {
@@ -300,6 +338,7 @@ function addRow() {
   $('rows').append(tr); renum();
 }
 async function saveRows() {
+  if (editId) return saveEdit();
   const list = [...$('rows').children].filter(tr => tr.querySelector('.n').value.trim());
   if (!list.length) { alert('اكتب اسم قطعة واحدة على الأقل.'); return; }
   $('bSave').disabled = true;
@@ -329,16 +368,41 @@ function shrink(f) { return new Promise((ok, no) => { const img = new Image(); i
 async function upImg(e) { const f = e.target.files[0]; if (!f) return; imgB64 = await shrink(f); $('prev').src = imgB64; $('prev').style.display = 'block'; }
 async function save(e) { e.preventDefault(); if (!me) { alert('انتظر حتى يتم الاتصال.'); return; } const ph = $('iPh').value.trim(); if (!/^09[1-5]\d{7}$/.test(ph)) { alert('أدخل رقماً ليبياً صحيحاً من 10 أرقام.'); return; } const price = priced.includes(tab) ? $('iPrice').value.trim() : ''; const war = priced.includes(tab) ? $('iWar').value.trim() : ''; const qty = tab === 'parts' ? `📦 ${parseInt($('iQty').value) || 1} - ` : ''; const loc = (qty + (price ? `💰 ${price} د.ل - ` : '') + (war ? `🛡️ ضمان ${war} - ` : '') + $('iLoc').value.trim()).slice(0, 500); const btn = e.target.querySelector('.sub'); btn.disabled = true; try { await addDoc(collection(db, 'items'), { owner: me, type: tab, name: $('iName').value.trim().slice(0, 100), cat: $('iCat').value, city: $('iCity').value, loc, ph, map: tab === 'requests' ? '' : $('iMap').value.trim(), img: imgB64, vip: false, at: serverTimestamp() }); closeM(); } catch (err) { fail(err); } btn.disabled = false; }
 let dead = false;
+const media = v => String(v || '').startsWith('data:audio/') ? `<audio controls src="${esc(v)}"></audio>` : pic(v);
+const clock = t => t?.toDate ? t.toDate().toLocaleTimeString('ar-LY', {hour: '2-digit', minute: '2-digit'}) : '';
+let rec = null, recKeep = false;
+async function record() {
+  if (rec) { stopRec(true); return; }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { alert('التسجيل الصوتي لا يعمل هنا، افتح الموقع في Chrome أو Safari.'); return; }
+  const c = chat;
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({audio: true}); } catch (e) { alert('اسمح للتطبيق باستعمال الميكروفون.'); return; }
+  if (rec || chat !== c) { stream.getTracks().forEach(t => t.stop()); return; }
+  const parts = [], r = new MediaRecorder(stream, {audioBitsPerSecond: 24000});
+  let sec = 0;
+  const timer = setInterval(() => { $('txt').placeholder = `🔴 جاري التسجيل ${++sec} ث`; if (sec >= 60) stopRec(true); }, 1000);
+  r.ondataavailable = e => parts.push(e.data);
+  r.onstop = () => {
+    clearInterval(timer); stream.getTracks().forEach(t => t.stop()); rec = null;
+    $('mic').textContent = '🎤'; $('mic').classList.remove('rec'); $('cancel').style.display = 'none'; $('txt').placeholder = 'اكتب رسالة...';
+    if (!recKeep || chat !== c) return;
+    const f = new FileReader();
+    f.onload = () => { const url = String(f.result).replace(/^data:(video|audio)\/([\w-]+)[^,]*;base64,/, 'data:audio/$2;base64,'); if (url.length > 390000) alert('التسجيل طويل، سجّل رسالة أقصر.'); else if (chat === c) send('', url); };
+    f.readAsDataURL(new Blob(parts, {type: r.mimeType}));
+  };
+  rec = r; r.start(); $('mic').textContent = '✔️'; $('mic').classList.add('rec'); $('cancel').style.display = 'block'; $('txt').placeholder = '🔴 جاري التسجيل';
+}
+function stopRec(keep) { if (rec && rec.state !== 'inactive') { recKeep = keep; rec.stop(); } }
 function listen(c, sent) {
   if (stop) stop(); dead = false;
-  stop = onSnapshot(query(collection(db, 'chats', c.id, 'messages'), orderBy('at')), s => { $('msgs').innerHTML = s.docs.map(d => { const m = d.data(); return `<div class="msg ${m.from === me ? 'me' : ''}">${pic(m.img)}${esc(m.text)}</div>`; }).join(''); $('msgs').scrollTop = 1e9; }, e => { dead = true; if (sent || e.code !== 'permission-denied') fail(e); });
+  stop = onSnapshot(query(collection(db, 'chats', c.id, 'messages'), orderBy('at')), s => { $('msgs').innerHTML = s.docs.map(d => { const m = d.data(); return `<div class="msg ${m.from === me ? 'me' : ''}">${media(m.img)}${esc(m.text)}<small>${clock(m.at)}</small></div>`; }).join(''); $('msgs').scrollTop = 1e9; }, e => { dead = true; if (sent || e.code !== 'permission-denied') fail(e); });
 }
 function openChat(c) { closeChat(); chat = c; $('cTit').textContent = c.name; $('bar').style.display = 'flex'; $('msgs').innerHTML = ''; $('chat').classList.add('open'); listen(c); }
-function closeChat() { if (stop) stop(); stop = null; chat = null; $('chat').classList.remove('open'); }
+function closeChat() { stopRec(false); if (stop) stop(); stop = null; chat = null; $('chat').classList.remove('open'); }
 function startChat(id) { if (!me) return; const i = find(id); openChat({id: id + '_' + me, item: id, name: i.name, owner: i.owner, customer: me}); }
-function inbox() { closeChat(); $('cTit').textContent = 'رسائلي'; $('bar').style.display = 'none'; $('msgs').innerHTML = chats.map((c, n) => `<button class="abtn row" onclick="openInbox(${n})"><b>${esc(c.name)}</b> ${c.owner === me ? '(من عميل)' : ''}<br><small>${esc(c.last)}</small></button>`).join('') || '<div class="empty">لا توجد رسائل بعد.</div>'; $('chat').classList.add('open'); }
+function inbox() { closeChat(); $('cTit').textContent = 'الدردشات'; $('bar').style.display = 'none'; $('msgs').innerHTML = chats.map((c, n) => `<button class="abtn row" onclick="openInbox(${n})"><div class="av">${esc(String(c.name).trim().charAt(0))}</div><span><b>${esc(c.name)}</b> ${c.owner === me ? '(من عميل)' : ''}<small>${esc(c.last)} · ${clock(c.at)}</small></span></button>`).join('') || '<div class="empty">لا توجد رسائل بعد.</div>'; $('chat').classList.add('open'); }
 function openInbox(n) { openChat(chats[n]); }
-async function send(text, img) { const c = chat; if (!c) return false; try { await setDoc(doc(db, 'chats', c.id), { item: c.item, name: c.name, owner: c.owner, customer: c.customer, members: [c.customer, c.owner], last: text ? text.slice(0, 60) : '📷 صورة', at: serverTimestamp() }, {merge: true}); if (dead && chat === c) listen(c, true); await addDoc(collection(db, 'chats', c.id, 'messages'), { from: me, text, img, at: serverTimestamp() }); return true; } catch (err) { fail(err); return false; } }
+async function send(text, img) { const c = chat; if (!c) return false; try { await setDoc(doc(db, 'chats', c.id), { item: c.item, name: c.name, owner: c.owner, customer: c.customer, members: [c.customer, c.owner], last: text ? text.slice(0, 60) : img.startsWith('data:audio/') ? '🎤 رسالة صوتية' : '📷 صورة', at: serverTimestamp() }, {merge: true}); if (dead && chat === c) listen(c, true); await addDoc(collection(db, 'chats', c.id, 'messages'), { from: me, text, img, at: serverTimestamp() }); return true; } catch (err) { fail(err); return false; } }
 async function sendText() { const t = $('txt').value.trim(); if (!t) return; $('txt').value = ''; if (!await send(t, '')) $('txt').value = t; }
 async function sendImg(e) { const f = e.target.files[0]; e.target.value = ''; if (f) await send('', await shrink(f)); }
 function toggleAdm() { if (!isAdmin) { prompt('لتصبح مديراً أضف هذا المعرّف في Firestore داخل مجموعة admins:', me); return; } adm = !adm; $('admBtn').classList.toggle('on', adm); $('admBtn').textContent = adm ? 'المدير نشط' : 'إدارة'; draw(); }
@@ -348,7 +412,7 @@ const del = id => { if (confirm('حذف هذا العنصر؟')) deleteDoc(doc(d
 $('msgs').addEventListener('click', e => { if (e.target.tagName !== 'IMG') return; $('vImg').src = $('vSave').href = e.target.src; $('view').classList.add('open'); });
 const vv = window.visualViewport;
 if (vv) { const fit = () => { const c = $('chat').style; c.top = vv.offsetTop + 'px'; c.height = vv.height + 'px'; c.bottom = 'auto'; $('msgs').scrollTop = 1e9; }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
-Object.assign(window, {account, closeAcc, register, login, forgot, addRow, saveRows, closeBulk, sell, unsell, draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, askRole, setRole, zoom, toggleAdm, vip, del, showMine, share, openShop, leaveShop, shareShop, sold});
+Object.assign(window, {editItem, record, stopRec, account, closeAcc, register, login, forgot, addRow, saveRows, closeBulk, sell, unsell, draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, askRole, setRole, zoom, toggleAdm, vip, del, showMine, share, openShop, leaveShop, shareShop, sold});
 draw();
 if (!role) askRole();
 auth.authStateReady().then(() => auth.currentUser ? {user: auth.currentUser} : signInAnonymously(auth)).then(async r => {
