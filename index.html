@@ -84,7 +84,7 @@ label input,label select{display:block;width:100%;margin-top:5px}
 <div class="acts">
 <button class="pill" onclick="install()" id="insBtn">📲 تثبيت</button>
 <button class="pill" id="roleBtn" onclick="askRole()">👤</button>
-<button class="pill" id="accBtn" onclick="account()">🔐 حساب Google</button>
+<button class="pill" id="accBtn" onclick="account()">🔐 دخول المحل</button>
 <button id="admBtn" style="display:none" class="pill" onclick="toggleAdm()">إدارة</button>
 <button class="pill" onclick="inbox()">💬 رسائلي<span id="msgCnt" class="badge" style="display:none">0</span></button>
 <a id="sup" target="_blank" class="pill">الدعم</a>
@@ -132,6 +132,14 @@ label input,label select{display:block;width:100%;margin-top:5px}
 </div>
 </div>
 <div id="view" class="modal"><img id="vImg" alt=""><div class="acts"><a id="vSave" download="rawabesh.jpg">⬇️ حفظ الصورة</a><button onclick="document.getElementById('view').classList.remove('open')">✕ إغلاق</button></div></div>
+<div id="acc" class="modal"><div class="mbody">
+<div class="mhead"><h3>حساب صاحب المحل</h3><button class="cls" onclick="closeAcc()">&times;</button></div>
+<label>البريد الإلكتروني<input type="email" id="aMail" autocomplete="email" dir="ltr"></label>
+<label>كلمة السر (6 أحرف على الأقل، وليست كلمة سر بريدك)<input type="password" id="aPass" dir="ltr"></label>
+<button class="sub" onclick="register()">إنشاء حساب جديد</button>
+<button class="sub" style="background:var(--a);margin-top:8px" onclick="login()">عندي حساب، دخول</button>
+<button class="mine" style="margin:8px 0 0" onclick="forgot()">نسيت كلمة السر</button>
+</div></div>
 <div id="role" class="modal"><div class="mbody">
 <h2>أهلاً بك في رابش</h2><p>كيف تريد الدخول؟</p>
 <button class="sub" onclick="setRole('customer')">👤 زبون / عميل</button>
@@ -169,7 +177,7 @@ async function install() {
 const B = 'https://www.' + 'gstatic' + '.com/firebasejs/10.14.1/';
 
 const {initializeApp} = await import(B + 'firebase-app.js');
-const {getAuth, signInAnonymously, GoogleAuthProvider, linkWithPopup, signInWithCredential, signOut} = await import(B + 'firebase-auth.js');
+const {getAuth, signInAnonymously, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, sendPasswordResetEmail, signOut} = await import(B + 'firebase-auth.js');
 const {getFirestore, collection, doc, addDoc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp} = await import(B + 'firebase-firestore.js');
 const app = initializeApp({
   apiKey: "AIzaSyCp16rtrW6v1FCGg4i2ENcndMBE9OOOL6w",
@@ -198,7 +206,7 @@ const find = id => shopData.find(x => x.id === id) || data.find(x => x.id === id
 let role = '';
 try { role = localStorage.getItem('role') || ''; } catch (e) {}
 const askRole = () => $('role').classList.add('open');
-function setRole(v) { role = v; try { localStorage.setItem('role', v); } catch (e) {} $('role').classList.remove('open'); draw(); }
+function setRole(v) { role = v; try { localStorage.setItem('role', v); } catch (e) {} $('role').classList.remove('open'); draw(); if (v === 'owner' && auth && me && needAcc()) account(); }
 const priced = ['parts', 'trucks', 'bikes', 'generators', 'newcars', 'usedcars'];
 const cities = ['الماية','أبوصرة','جنزور','الزاوية','طرابلس','مصراتة','بنغازي','سبها','أخرى'];
 const cats = ['كوري','ياباني','ألماني','أمريكي','شاحنات','دراجات','مولدات','عام'];
@@ -219,18 +227,29 @@ const esc = s => String(s || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0)
 const pic = s => String(s || '').startsWith('data:image/') ? `<img src="${esc(s)}" alt="">` : '';
 const fail = e => { console.error(e); alert('تعذر الاتصال: ' + (e.code || e.message)); };
 const norm = s => String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/هونداي|هونداى/g, 'هيونداي');
-function accUI() { const u = auth.currentUser; $('accBtn').textContent = u && !u.isAnonymous ? '✅ حسابي محمي' : '🔐 حساب Google'; }
+const needAcc = () => !auth.currentUser || auth.currentUser.isAnonymous;
+function accUI() { $('accBtn').textContent = needAcc() ? '🔐 دخول المحل' : '✅ حسابي محمي'; }
 async function account() {
   const u = auth.currentUser;
   if (!u) { alert('انتظر حتى يتم الاتصال.'); return; }
-  if (!u.isAnonymous) { if (confirm(`أنت داخل بحساب ${u.email}. تسجيل الخروج؟`)) { await signOut(auth); location.reload(); } return; }
-  try { await linkWithPopup(u, new GoogleAuthProvider()); accUI(); draw(); alert('تم ربط محلك وإعلاناتك بحساب Google.'); }
-  catch (e) {
-    if (e.code === 'auth/credential-already-in-use') {
-      if (!confirm('هذا الحساب مسجّل من قبل. الدخول به؟ (إعلانات هذا الجهاز غير المربوطة لن تظهر ضمن إعلاناتك)')) return;
-      try { await signInWithCredential(auth, GoogleAuthProvider.credentialFromError(e)); location.reload(); } catch (x) { fail(x); }
-    } else if (e.code !== 'auth/popup-closed-by-user') fail(e);
-  }
+  if (!u.isAnonymous) { if (confirm(`أنت داخل بالبريد ${u.email}. تسجيل الخروج؟`)) { await signOut(auth); location.reload(); } return; }
+  $('acc').classList.add('open');
+}
+function closeAcc() { $('acc').classList.remove('open'); }
+const creds = () => { const m = $('aMail').value.trim(), p = $('aPass').value; if (!m.includes('@') || p.length < 6) { alert('اكتب بريداً صحيحاً وكلمة سر من 6 أحرف على الأقل.'); return null; } return [m, p]; };
+const authFail = e => { const t = {'auth/email-already-in-use': 'هذا البريد مسجّل، اضغط "عندي حساب، دخول".', 'auth/invalid-credential': 'البريد أو كلمة السر غير صحيحة.', 'auth/invalid-email': 'البريد غير صحيح.', 'auth/operation-not-allowed': 'الدخول بالبريد لم يُفعَّل في Firebase بعد.'}[e.code]; if (t) alert(t); else fail(e); };
+async function register() {
+  const c = creds(); if (!c || !auth.currentUser) return;
+  try { await linkWithCredential(auth.currentUser, EmailAuthProvider.credential(...c)); closeAcc(); accUI(); draw(); alert('تم إنشاء حسابك، ومحلك الآن محمي.'); } catch (e) { authFail(e); }
+}
+async function login() {
+  const c = creds(); if (!c) return;
+  if (needAcc() && data.some(i => i.owner === me) && !confirm('على هذا الجهاز إعلانات غير مربوطة بحساب، ولن تستطيع التحكم فيها بعد الدخول. هل تتابع؟')) return;
+  try { await signInWithEmailAndPassword(auth, ...c); location.reload(); } catch (e) { authFail(e); }
+}
+async function forgot() {
+  const m = $('aMail').value.trim(); if (!m) { alert('اكتب بريدك أولاً.'); return; }
+  try { await sendPasswordResetEmail(auth, m); alert('إذا كان البريد مسجّلاً ستصلك رسالة لتغيير كلمة السر.'); } catch (e) { authFail(e); }
 }
 function draw() {
   const q = norm($('q').value.trim()), city = $('city').value;
@@ -242,7 +261,7 @@ function draw() {
   $('roleBtn').textContent = role === 'customer' ? '👤 زبون' : '🏪 صاحب محل';
   $('fab').textContent = '+ ' + cfg[shop ? 'parts' : tab][0];
   const rows = shop ? [...shopData].sort((a, b) => (b.id === shop.id) - (a.id === shop.id)) : data.filter(match).sort((a, b) => (a.sold ? 1 : 0) - (b.sold ? 1 : 0) || (b.vip ? 1 : 0) - (a.vip ? 1 : 0));
-  const head = shop ? (owned && auth.currentUser?.isAnonymous ? `<button class="mine" onclick="account()">🔐 احمِ محلك: اربطه بحساب Google</button>` : '') + `<div class="banner"><div><h3>🏬 ${esc(shop.name)}</h3><p>${owned ? 'هذه صفحة محلك، أضف بضاعتك بالزر الأخضر' : 'كل بضاعة المحل'}</p></div><button onclick="shareShop()">📤 رابط المحل</button></div><button class="mine" onclick="leaveShop()">↩️ رجوع</button>` : '';
+  const head = shop ? (owned && auth.currentUser?.isAnonymous ? `<button class="mine" onclick="account()">🔐 احمِ محلك: سجّل ببريدك</button>` : '') + `<div class="banner"><div><h3>🏬 ${esc(shop.name)}</h3><p>${owned ? 'هذه صفحة محلك، أضف بضاعتك بالزر الأخضر' : 'كل بضاعة المحل'}</p></div><button onclick="shareShop()">📤 رابط المحل</button></div><button class="mine" onclick="leaveShop()">↩️ رجوع</button>` : '';
   if (shop) { $('list').innerHTML = head + shopView(owned); return; }
   $('list').innerHTML = head + (rows.map(i => `<div class="card ${i.vip ? 'vip' : ''}">${pic(i.img)}<h3>${i.vip ? '⭐ ' : ''}${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span><span class="tag">${esc(i.cat)}</span>${i.sold ? '<span class="tag">✅ تم البيع</span>' : ''}<br>${esc(i.loc)}</p><div class="cacts">${!shop && shopTypes.includes(i.type) ? `<button class="abtn chatbtn" onclick="openShop('${i.id}')">🏬 صفحة المحل</button>` : ''}${i.owner === me && priced.includes(i.type) ? `<button class="abtn" onclick="sold('${i.id}')">${i.sold ? '↩️ متوفر من جديد' : '✅ تم البيع'}</button>` : ''}${i.owner !== me && !i.sold ? `<button class="abtn chatbtn" onclick="startChat('${i.id}')">💬 مراسلة وصور</button>` : ''}${i.sold ? '' : `<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a>`}<button class="abtn" onclick="share('${i.id}')">📤 مشاركة</button>${/^https:\/\//.test(i.map) ? `<a class="abtn" target="_blank" rel="noopener" href="${esc(i.map)}">📍 الخريطة</a>` : ''}${adm ? `<button class="abtn" onclick="vip('${i.id}')">⭐ تمييز</button>` : ''}${adm || i.owner === me ? `<button class="abtn del" onclick="del('${i.id}')">حذف</button>` : ''}</div></div>`).join('') || `<div class="empty">${mineOnly ? 'ليس لديك إعلانات بعد.' : 'لا توجد نتائج في هذا القسم حالياً، كن أول من يضيف.'}</div>`);
 }
@@ -304,7 +323,7 @@ function sell(id) {
   updateDoc(doc(db, 'items', id), {soldN: (Number(i.soldN) || 0) + n, sold: n === left}).catch(fail);
 }
 function unsell(id) { const i = find(id); updateDoc(doc(db, 'items', id), {soldN: Math.max(0, (Number(i.soldN) || 0) - 1), sold: false}).catch(fail); }
-function openM(k) { if (shop && !k) { openBulk(); return; } if (k) sw(k); if (shop) tab = 'parts'; const c = cfg[tab]; $('frm').reset(); const a = {trucks: 'شاحنات', bikes: 'دراجات', generators: 'مولدات'}[tab]; $('iCat').value = a || 'عام'; imgB64 = ''; $('prev').style.display = 'none'; $('mTit').textContent = c[1]; $('nLbl').textContent = c[2]; $('lLbl').textContent = c[3]; $('pGrp').style.display = priced.includes(tab) ? 'block' : 'none'; $('wGrp').style.display = priced.includes(tab) ? 'block' : 'none'; $('qGrp').style.display = tab === 'parts' ? 'block' : 'none'; $('mGrp').style.display = tab === 'requests' ? 'none' : 'block'; if (shop) { $('iCity').value = shop.city; $('iPh').value = shop.ph; } $('mod').classList.add('open'); }
+function openM(k) { if (shop && !k) { openBulk(); return; } if (k) sw(k); if (!shop && shopTypes.includes(tab) && needAcc()) { account(); return; } if (shop) tab = 'parts'; const c = cfg[tab]; $('frm').reset(); const a = {trucks: 'شاحنات', bikes: 'دراجات', generators: 'مولدات'}[tab]; $('iCat').value = a || 'عام'; imgB64 = ''; $('prev').style.display = 'none'; $('mTit').textContent = c[1]; $('nLbl').textContent = c[2]; $('lLbl').textContent = c[3]; $('pGrp').style.display = priced.includes(tab) ? 'block' : 'none'; $('wGrp').style.display = priced.includes(tab) ? 'block' : 'none'; $('qGrp').style.display = tab === 'parts' ? 'block' : 'none'; $('mGrp').style.display = tab === 'requests' ? 'none' : 'block'; if (shop) { $('iCity').value = shop.city; $('iPh').value = shop.ph; } $('mod').classList.add('open'); }
 function closeM() { $('mod').classList.remove('open'); }
 function shrink(f) { return new Promise((ok, no) => { const img = new Image(); img.onload = () => { let w = Math.min(800, img.width), out; do { const cv = document.createElement('canvas'); cv.width = w; cv.height = img.height * w / img.width; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); out = cv.toDataURL('image/jpeg', 0.6); w *= 0.8; } while (out.length > 390000); URL.revokeObjectURL(img.src); ok(out); }; img.onerror = no; img.src = URL.createObjectURL(f); }); }
 async function upImg(e) { const f = e.target.files[0]; if (!f) return; imgB64 = await shrink(f); $('prev').src = imgB64; $('prev').style.display = 'block'; }
@@ -329,7 +348,7 @@ const del = id => { if (confirm('حذف هذا العنصر؟')) deleteDoc(doc(d
 $('msgs').addEventListener('click', e => { if (e.target.tagName !== 'IMG') return; $('vImg').src = $('vSave').href = e.target.src; $('view').classList.add('open'); });
 const vv = window.visualViewport;
 if (vv) { const fit = () => { const c = $('chat').style; c.top = vv.offsetTop + 'px'; c.height = vv.height + 'px'; c.bottom = 'auto'; $('msgs').scrollTop = 1e9; }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
-Object.assign(window, {account, addRow, saveRows, closeBulk, sell, unsell, draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, askRole, setRole, zoom, toggleAdm, vip, del, showMine, share, openShop, leaveShop, shareShop, sold});
+Object.assign(window, {account, closeAcc, register, login, forgot, addRow, saveRows, closeBulk, sell, unsell, draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, askRole, setRole, zoom, toggleAdm, vip, del, showMine, share, openShop, leaveShop, shareShop, sold});
 draw();
 if (!role) askRole();
 auth.authStateReady().then(() => auth.currentUser ? {user: auth.currentUser} : signInAnonymously(auth)).then(async r => {
