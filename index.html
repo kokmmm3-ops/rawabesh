@@ -84,6 +84,7 @@ label input,label select{display:block;width:100%;margin-top:5px}
 <div class="acts">
 <button class="pill" onclick="install()" id="insBtn">📲 تثبيت</button>
 <button class="pill" id="roleBtn" onclick="askRole()">👤</button>
+<button class="pill" id="accBtn" onclick="account()">🔐 حساب Google</button>
 <button id="admBtn" style="display:none" class="pill" onclick="toggleAdm()">إدارة</button>
 <button class="pill" onclick="inbox()">💬 رسائلي<span id="msgCnt" class="badge" style="display:none">0</span></button>
 <a id="sup" target="_blank" class="pill">الدعم</a>
@@ -168,7 +169,7 @@ async function install() {
 const B = 'https://www.' + 'gstatic' + '.com/firebasejs/10.14.1/';
 
 const {initializeApp} = await import(B + 'firebase-app.js');
-const {getAuth, signInAnonymously} = await import(B + 'firebase-auth.js');
+const {getAuth, signInAnonymously, GoogleAuthProvider, linkWithPopup, signInWithCredential, signOut} = await import(B + 'firebase-auth.js');
 const {getFirestore, collection, doc, addDoc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp} = await import(B + 'firebase-firestore.js');
 const app = initializeApp({
   apiKey: "AIzaSyCp16rtrW6v1FCGg4i2ENcndMBE9OOOL6w",
@@ -218,6 +219,19 @@ const esc = s => String(s || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0)
 const pic = s => String(s || '').startsWith('data:image/') ? `<img src="${esc(s)}" alt="">` : '';
 const fail = e => { console.error(e); alert('تعذر الاتصال: ' + (e.code || e.message)); };
 const norm = s => String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/هونداي|هونداى/g, 'هيونداي');
+function accUI() { const u = auth.currentUser; $('accBtn').textContent = u && !u.isAnonymous ? '✅ حسابي محمي' : '🔐 حساب Google'; }
+async function account() {
+  const u = auth.currentUser;
+  if (!u) { alert('انتظر حتى يتم الاتصال.'); return; }
+  if (!u.isAnonymous) { if (confirm(`أنت داخل بحساب ${u.email}. تسجيل الخروج؟`)) { await signOut(auth); location.reload(); } return; }
+  try { await linkWithPopup(u, new GoogleAuthProvider()); accUI(); draw(); alert('تم ربط محلك وإعلاناتك بحساب Google.'); }
+  catch (e) {
+    if (e.code === 'auth/credential-already-in-use') {
+      if (!confirm('هذا الحساب مسجّل من قبل. الدخول به؟ (إعلانات هذا الجهاز غير المربوطة لن تظهر ضمن إعلاناتك)')) return;
+      try { await signInWithCredential(auth, GoogleAuthProvider.credentialFromError(e)); location.reload(); } catch (x) { fail(x); }
+    } else if (e.code !== 'auth/popup-closed-by-user') fail(e);
+  }
+}
 function draw() {
   const q = norm($('q').value.trim()), city = $('city').value;
   $('mineBtn').classList.toggle('on', mineOnly);
@@ -228,7 +242,7 @@ function draw() {
   $('roleBtn').textContent = role === 'customer' ? '👤 زبون' : '🏪 صاحب محل';
   $('fab').textContent = '+ ' + cfg[shop ? 'parts' : tab][0];
   const rows = shop ? [...shopData].sort((a, b) => (b.id === shop.id) - (a.id === shop.id)) : data.filter(match).sort((a, b) => (a.sold ? 1 : 0) - (b.sold ? 1 : 0) || (b.vip ? 1 : 0) - (a.vip ? 1 : 0));
-  const head = shop ? `<div class="banner"><div><h3>🏬 ${esc(shop.name)}</h3><p>${owned ? 'هذه صفحة محلك، أضف بضاعتك بالزر الأخضر' : 'كل بضاعة المحل'}</p></div><button onclick="shareShop()">📤 رابط المحل</button></div><button class="mine" onclick="leaveShop()">↩️ رجوع</button>` : '';
+  const head = shop ? (owned && auth.currentUser?.isAnonymous ? `<button class="mine" onclick="account()">🔐 احمِ محلك: اربطه بحساب Google</button>` : '') + `<div class="banner"><div><h3>🏬 ${esc(shop.name)}</h3><p>${owned ? 'هذه صفحة محلك، أضف بضاعتك بالزر الأخضر' : 'كل بضاعة المحل'}</p></div><button onclick="shareShop()">📤 رابط المحل</button></div><button class="mine" onclick="leaveShop()">↩️ رجوع</button>` : '';
   if (shop) { $('list').innerHTML = head + shopView(owned); return; }
   $('list').innerHTML = head + (rows.map(i => `<div class="card ${i.vip ? 'vip' : ''}">${pic(i.img)}<h3>${i.vip ? '⭐ ' : ''}${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span><span class="tag">${esc(i.cat)}</span>${i.sold ? '<span class="tag">✅ تم البيع</span>' : ''}<br>${esc(i.loc)}</p><div class="cacts">${!shop && shopTypes.includes(i.type) ? `<button class="abtn chatbtn" onclick="openShop('${i.id}')">🏬 صفحة المحل</button>` : ''}${i.owner === me && priced.includes(i.type) ? `<button class="abtn" onclick="sold('${i.id}')">${i.sold ? '↩️ متوفر من جديد' : '✅ تم البيع'}</button>` : ''}${i.owner !== me && !i.sold ? `<button class="abtn chatbtn" onclick="startChat('${i.id}')">💬 مراسلة وصور</button>` : ''}${i.sold ? '' : `<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a>`}<button class="abtn" onclick="share('${i.id}')">📤 مشاركة</button>${/^https:\/\//.test(i.map) ? `<a class="abtn" target="_blank" rel="noopener" href="${esc(i.map)}">📍 الخريطة</a>` : ''}${adm ? `<button class="abtn" onclick="vip('${i.id}')">⭐ تمييز</button>` : ''}${adm || i.owner === me ? `<button class="abtn del" onclick="del('${i.id}')">حذف</button>` : ''}</div></div>`).join('') || `<div class="empty">${mineOnly ? 'ليس لديك إعلانات بعد.' : 'لا توجد نتائج في هذا القسم حالياً، كن أول من يضيف.'}</div>`);
 }
@@ -315,11 +329,11 @@ const del = id => { if (confirm('حذف هذا العنصر؟')) deleteDoc(doc(d
 $('msgs').addEventListener('click', e => { if (e.target.tagName !== 'IMG') return; $('vImg').src = $('vSave').href = e.target.src; $('view').classList.add('open'); });
 const vv = window.visualViewport;
 if (vv) { const fit = () => { const c = $('chat').style; c.top = vv.offsetTop + 'px'; c.height = vv.height + 'px'; c.bottom = 'auto'; $('msgs').scrollTop = 1e9; }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
-Object.assign(window, {addRow, saveRows, closeBulk, sell, unsell, draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, askRole, setRole, zoom, toggleAdm, vip, del, showMine, share, openShop, leaveShop, shareShop, sold});
+Object.assign(window, {account, addRow, saveRows, closeBulk, sell, unsell, draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, askRole, setRole, zoom, toggleAdm, vip, del, showMine, share, openShop, leaveShop, shareShop, sold});
 draw();
 if (!role) askRole();
-signInAnonymously(auth).then(async r => {
-  me = r.user.uid;
+auth.authStateReady().then(() => auth.currentUser ? {user: auth.currentUser} : signInAnonymously(auth)).then(async r => {
+  me = r.user.uid; accUI();
   if (location.hash.startsWith('#shop-')) openShop(location.hash.slice(6));
   onSnapshot(query(collection(db, 'items'), orderBy('at', 'desc'), limit(500)), s => { data = s.docs.map(d => ({id: d.id, ...d.data()})); draw(); }, fail);
   onSnapshot(query(collection(db, 'chats'), where('members', 'array-contains', me)), s => { chats = s.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => (b.at?.seconds || 9e12) - (a.at?.seconds || 9e12)); const b = $('msgCnt'); b.textContent = chats.length; b.style.display = chats.length ? 'inline-block' : 'none'; }, fail);
