@@ -135,6 +135,7 @@ label input,label select{display:block;width:100%;margin-top:5px}
 <label>التصنيف / النوع<select id="iCat"></select></label>
 <label>المنطقة<select id="iCity"></select></label>
 <label>صورة (اختياري)<input type="file" id="iPho" accept="image/*" onchange="upImg(event)"></label>
+<label>أو التقط بالكاميرا<input type="file" accept="image/*" capture="environment" onchange="upImg(event)"></label>
 <img id="prev" alt="">
 <label><span id="lLbl"></span><input id="iLoc" required></label>
 <label id="qGrp">الكمية<input type="number" id="iQty" min="1" inputmode="numeric" value="1"></label>
@@ -193,7 +194,7 @@ const B = 'https://www.' + 'gstatic' + '.com/firebasejs/10.14.1/';
 
 const {initializeApp} = await import(B + 'firebase-app.js');
 const {getAuth, signInAnonymously, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword, sendPasswordResetEmail, signOut} = await import(B + 'firebase-auth.js');
-const {getFirestore, collection, doc, addDoc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp} = await import(B + 'firebase-firestore.js');
+const {initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, addDoc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, serverTimestamp} = await import(B + 'firebase-firestore.js');
 const app = initializeApp({
   apiKey: "AIzaSyCp16rtrW6v1FCGg4i2ENcndMBE9OOOL6w",
   authDomain: 'rawabesh.' + 'firebaseapp' + '.com',
@@ -202,7 +203,7 @@ const app = initializeApp({
   messagingSenderId: "382800052455",
   appId: "1:382800052455:web:cb8afc58d93b3be057e242"
 });
-const auth = getAuth(app), db = getFirestore(app), SUPPORT = "218910218081", $ = id => document.getElementById(id);
+const auth = getAuth(app), db = initializeFirestore(app, {localCache: persistentLocalCache({tabManager: persistentMultipleTabManager()})}), SUPPORT = "218910218081", $ = id => document.getElementById(id);
 const cfg = {
   shops: ['أضف محل', 'إضافة محل', 'اسم المحل', 'العنوان والتخصص'],
   scrap: ['أضف ربش', 'إضافة ربش', 'اسم الربش', 'الموقع والأنواع'],
@@ -228,6 +229,7 @@ const cats = ['كوري','ياباني','ألماني','أمريكي','شاحن�
 let me, adm = false, isAdmin = false, mineOnly = false, shop = null, shopData = [], shopStop = null, tab = 'shops', cat = 'الكل', imgB64 = '', data = [], chats = [], chat = null, stop = null;
 cities.forEach(c => { $('city').add(new Option(c, c)); $('iCity').add(new Option(c, c)); });
 cats.forEach(c => $('iCat').add(new Option(c, c)));
+$('iCat').multiple = true;
 ['الكل', ...cats].forEach(c => {
   const b = document.createElement('button');
   b.className = 'chip' + (c === cat ? ' active' : '');
@@ -266,18 +268,21 @@ async function forgot() {
   const m = $('aMail').value.trim(); if (!m) { alert('اكتب بريدك أولاً.'); return; }
   try { await sendPasswordResetEmail(auth, m); alert('إذا كان البريد مسجّلاً ستصلك رسالة لتغيير كلمة السر.'); } catch (e) { authFail(e); }
 }
+const sync = p => navigator.onLine ? p : void p.catch(fail);
+let sq = '';
+function filterShop(v) { sq = v; document.querySelectorAll('#list tr[data-s]').forEach(t => t.hidden = !norm(t.dataset.s).includes(norm(v))); }
 function draw() {
   const q = norm($('q').value.trim()), city = $('city').value;
   $('mineBtn').classList.toggle('on', mineOnly);
   $('mineBtn').textContent = mineOnly ? '↩️ الرجوع لكل الإعلانات' : '📋 إعلاناتي';
-  const match = i => mineOnly ? i.owner === me : i.type === tab && (cat === 'الكل' || i.cat === cat) && (city === 'الكل' || i.city === city) && q.split(/\s+/).every(w => norm(i.name + ' ' + i.loc + ' ' + i.cat + ' ' + i.city).includes(w));
+  const match = i => mineOnly ? i.owner === me : i.type === tab && (cat === 'الكل' || String(i.cat).split('، ').includes(cat)) && (city === 'الكل' || i.city === city) && q.split(/\s+/).every(w => norm(i.name + ' ' + (i.vin || '') + ' ' + i.loc + ' ' + i.cat + ' ' + i.city).includes(w));
   const owned = shop && shop.owner === me;
   $('fab').style.display = (shop ? owned : role !== 'customer' || ['requests', 'usedcars'].includes(tab)) ? '' : 'none';
   $('roleBtn').textContent = role === 'customer' ? '👤 زبون' : '🏪 صاحب محل';
   $('fab').textContent = '+ ' + cfg[shop ? 'parts' : tab][0];
   const rows = shop ? [...shopData].sort((a, b) => (b.id === shop.id) - (a.id === shop.id)) : data.filter(match).sort((a, b) => (a.sold ? 1 : 0) - (b.sold ? 1 : 0) || (b.vip ? 1 : 0) - (a.vip ? 1 : 0));
   const head = shop ? (owned && auth.currentUser?.isAnonymous ? `<button class="mine" onclick="account()">🔐 احمِ محلك: سجّل ببريدك</button>` : '') + `<div class="banner"><div><h3>🏬 ${esc(shop.name)}</h3><p>${owned ? 'هذه صفحة محلك، أضف بضاعتك بالزر الأخضر' : 'كل بضاعة المحل'}</p></div><button onclick="shareShop()">📤 رابط المحل</button></div><button class="mine" onclick="leaveShop()">↩️ رجوع</button>` : '';
-  if (shop) { $('list').innerHTML = head + shopView(owned); return; }
+  if (shop) { $('list').innerHTML = head + shopView(owned); filterShop(sq); return; }
   $('list').innerHTML = head + (rows.map(i => `<div class="card ${i.vip ? 'vip' : ''}">${pic(i.img)}<h3>${i.vip ? '⭐ ' : ''}${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span><span class="tag">${esc(i.cat)}</span>${i.sold ? '<span class="tag">✅ تم البيع</span>' : ''}<br>${esc(i.loc)}</p><div class="cacts">${!shop && shopTypes.includes(i.type) ? `<button class="abtn chatbtn" onclick="openShop('${i.id}')">🏬 صفحة المحل</button>` : ''}${i.owner === me && priced.includes(i.type) ? `<button class="abtn" onclick="sold('${i.id}')">${i.sold ? '↩️ متوفر من جديد' : '✅ تم البيع'}</button>` : ''}${i.owner !== me && !i.sold ? `<button class="abtn chatbtn" onclick="startChat('${i.id}')">💬 مراسلة وصور</button>` : ''}${i.sold ? '' : `<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a>`}<button class="abtn" onclick="share('${i.id}')">📤 مشاركة</button>${/^https:\/\//.test(i.map) ? `<a class="abtn" target="_blank" rel="noopener" href="${esc(i.map)}">📍 الخريطة</a>` : ''}${adm ? `<button class="abtn" onclick="vip('${i.id}')">⭐ تمييز</button>` : ''}${adm || i.owner === me ? `<button class="abtn del" onclick="del('${i.id}')">حذف</button>` : ''}</div></div>`).join('') || `<div class="empty">${mineOnly ? 'ليس لديك إعلانات بعد.' : 'لا توجد نتائج في هذا القسم حالياً، كن أول من يضيف.'}</div>`);
 }
 function shopView(owned) {
@@ -290,20 +295,21 @@ function shopView(owned) {
     const q = qtyOf(i), out = Number(i.soldN) || (i.sold ? q : 0), left = Math.max(0, q - out), p = (String(i.loc).match(/💰 ([\d.]+) د\.ل/) || [])[1];
     total += out;
     const acts = mine ? `${left ? `<button onclick="sell('${i.id}')">✅ بيع</button>` : ''}${out ? `<button onclick="unsell('${i.id}')">↩️</button>` : ''}<button onclick="editItem('${i.id}')">✏️ تعديل</button><button class="del" onclick="del('${i.id}')">حذف</button>` : left ? `<button class="chatbtn" onclick="startChat('${i.id}')">💬 اسأل</button>` : '';
-    return `<tr><td>${n + 1}</td><td><b>${esc(i.name)}</b><br>${acts}</td><td>${left || 'نفدت'}</td>${mine ? `<td>${out}</td>` : ''}<td>${p ? esc(p) + ' د.ل' : '-'}</td><td>${String(i.img || '').startsWith('data:image/') ? `<img src="${esc(i.img)}" alt="" onclick="zoom('${i.id}')">` : '-'}</td></tr>`;
+    return `<tr data-s="${esc(i.name + ' ' + (i.vin || ''))}"><td>${n + 1}</td><td><b>${esc(i.name)}</b><br>${i.vin ? `<small>${esc(i.vin)}</small><br>` : ''}${acts}</td><td>${left || 'نفدت'}</td>${mine ? `<td>${out}</td>` : ''}<td>${p ? esc(p) + ' د.ل' : '-'}</td><td>${String(i.img || '').startsWith('data:image/') ? `<img src="${esc(i.img)}" alt="" onclick="zoom('${i.id}')">` : '-'}</td></tr>`;
   }).join('');
-  return contact + `<table class="tbl"><tr><th style="width:8%">#</th><th>القطعة</th><th style="width:14%">المتوفر</th>${mine ? '<th style="width:13%">المباع</th>' : ''}<th style="width:17%">السعر</th><th style="width:17%">الصورة</th></tr>${body}</table>` + (mine ? `<div class="card"><h3>مجموع القطع المباعة: ${total}</h3></div>` : '');
+  return contact + `<div class="srow"><input placeholder="🔍 ابحث بالاسم أو رقم الهيكل" value="${esc(sq)}" oninput="filterShop(this.value)"></div><table class="tbl"><tr><th style="width:8%">#</th><th>القطعة</th><th style="width:14%">المتوفر</th>${mine ? '<th style="width:13%">المباع</th>' : ''}<th style="width:17%">السعر</th><th style="width:17%">الصورة</th></tr>${body}</table>` + (mine ? `<div class="card"><h3>مجموع القطع المباعة: ${total}</h3></div>` : '');
 }
 function zoom(id) { closeChat(); const i = find(id); $('cTit').textContent = i.name; $('bar').style.display = 'none'; $('msgs').innerHTML = pic(i.img).replace('<img ', '<img style="max-width:100%" '); $('chat').classList.add('open'); }
 async function openShop(id) { try { const d = await getDoc(doc(db, 'items', id)); if (!d.exists()) { alert('هذا المحل لم يعد موجوداً.'); return; } if (shopStop) shopStop(); shop = {id, ...d.data()}; shopData = [shop]; mineOnly = false; shopStop = onSnapshot(query(collection(db, 'items'), where('owner', '==', shop.owner)), s => { shopData = s.docs.map(x => ({id: x.id, ...x.data()})); draw(); }, fail); draw(); $('list').scrollIntoView(); } catch (err) { fail(err); } }
-function closeShop() { if (shopStop) shopStop(); shopStop = null; if (tab === 'parts') tab = shop && shop.type !== 'parts' && cfg[shop.type] ? shop.type : 'shops'; shop = null; shopData = []; }
+function closeShop() { if (shopStop) shopStop(); shopStop = null; if (tab === 'parts') tab = shop && shop.type !== 'parts' && cfg[shop.type] ? shop.type : 'shops'; shop = null; shopData = []; sq = ''; }
 function leaveShop() { const k = shop.type; history.replaceState(null, '', location.pathname); sw(cfg[k] && k !== 'parts' ? k : 'shops'); }
 function shareShop() { const url = location.origin + location.pathname + '#shop-' + shop.id; const text = `🏬 ${shop.name}\nشاهد بضاعتنا في رابش:\n${url}`; if (navigator.share) navigator.share({text}).catch(() => {}); else window.open(WA + '?text=' + encodeURIComponent(text)); }
 function showMine() { closeShop(); mineOnly = !mineOnly; draw(); if (mineOnly) $('list').scrollIntoView({block: 'center'}); }
 function share(id) { const i = find(id); const text = `${i.name}\n${i.city} - ${i.loc}\n📞 ${i.ph}\n${location.href}`; if (navigator.share) navigator.share({text}).catch(() => {}); else window.open(WA + '?text=' + encodeURIComponent(text)); }
 function sw(k) { closeShop(); mineOnly = false; tab = k; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.k === k)); $('fab').textContent = '+ ' + cfg[k][0]; const a = {trucks: 'شاحنات', bikes: 'دراجات', generators: 'مولدات'}[k]; if (a) $('iCat').value = a; draw(); }
 const num = v => Number(String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫', '.')) || 0;
-const goods = () => shopData.filter(x => x.id !== shop.id && x.type !== 'requests' && !shopTypes.includes(x.type)).sort((a, b) => (a.at?.seconds || 9e12) - (b.at?.seconds || 9e12));
+const mainShop = () => shopData.filter(x => shopTypes.includes(x.type)).sort((a, b) => (b.type === 'shops') - (a.type === 'shops') || (a.at?.seconds || 9e12) - (b.at?.seconds || 9e12))[0]?.id;
+const goods = () => shopData.filter(x => x.type === 'parts' && (x.shop ? x.shop === shop.id : shop.id === mainShop())).sort((a, b) => (a.at?.seconds || 9e12) - (b.at?.seconds || 9e12));
 let base = 0;
 let editId = null;
 function bulkMode(id) { editId = id; $('bTit').textContent = id ? 'تعديل القطعة' : 'إضافة بضاعة'; $('bAdd').style.display = id ? 'none' : ''; $('bSave').textContent = id ? 'حفظ التعديل' : 'حفظ الكل'; $('bSave').disabled = false; }
@@ -314,7 +320,7 @@ function editItem(id) {
   tr.querySelector('.n').value = i.name;
   tr.querySelector('.q').value = Math.max(0, qtyOf(i) - soldOf(i));
   tr.querySelector('.p').value = (String(i.loc).match(/💰 ([\d.]+) د\.ل/) || [])[1] || '';
-  if (i.img) tr.querySelector('.pick span').textContent = '✅';
+  tr.querySelector('.v').value = i.vin || ''; if (i.img) tr.querySelector('.ok').textContent = '✅';
   $('bulk').classList.add('open');
 }
 async function saveEdit() {
@@ -322,10 +328,10 @@ async function saveEdit() {
   if (!i || !name) { alert('اكتب اسم القطعة.'); return; }
   const left = Math.max(0, Math.floor(num(tr.querySelector('.q').value))), price = num(tr.querySelector('.p').value), out = soldOf(i);
   const rest = String(i.loc).replace(/📦 \d+ - /, '').replace(/💰 [\d.]+ د\.ل - /, '');
-  const change = {name, loc: (`📦 ${left + out} - ` + (price > 0 ? `💰 ${price} د.ل - ` : '') + rest).slice(0, 500), sold: left === 0, soldN: out};
+  const change = {name, vin: tr.querySelector('.v').value.trim(), loc: (`📦 ${left + out} - ` + (price > 0 ? `💰 ${price} د.ل - ` : '') + rest).slice(0, 500), sold: left === 0, soldN: out};
   if (tr.img) change.img = tr.img;
   $('bSave').disabled = true;
-  try { await updateDoc(doc(db, 'items', i.id), change); closeBulk(); } catch (err) { fail(err); }
+  try { await sync(updateDoc(doc(db, 'items', i.id), change)); closeBulk(); } catch (err) { fail(err); }
   $('bSave').disabled = false;
 }
 function openBulk() { bulkMode(null); base = goods().length; $('rows').innerHTML = ''; addRow(); $('bulk').classList.add('open'); }
@@ -333,8 +339,8 @@ function closeBulk() { $('bulk').classList.remove('open'); }
 function renum() { [...$('rows').children].forEach((tr, n) => tr.cells[0].textContent = base + n + 1); }
 function addRow() {
   const tr = document.createElement('tr');
-  tr.innerHTML = '<td></td><td><input class="n" maxlength="100"></td><td><input class="q" inputmode="numeric" value="1"></td><td><input class="p" inputmode="decimal"></td><td><label class="pick"><span>📷</span><input type="file" accept="image/*"></label></td>';
-  tr.querySelector('[type=file]').onchange = async e => { const f = e.target.files[0]; if (!f) return; tr.img = await shrink(f); tr.querySelector('.pick span').textContent = '✅'; };
+  tr.innerHTML = '<td></td><td><input class="n" maxlength="100"><input class="v" maxlength="30" placeholder="رقم الهيكل"></td><td><input class="q" inputmode="numeric" value="1"></td><td><input class="p" inputmode="decimal"></td><td><label class="pick">📷<input type="file" accept="image/*" capture="environment"></label> <label class="pick">🖼️<input type="file" accept="image/*"></label><span class="ok"></span></td>';
+  tr.querySelectorAll('[type=file]').forEach(el => el.onchange = async e => { const f = e.target.files[0]; if (!f) return; tr.img = await shrink(f); tr.querySelector('.ok').textContent = '✅'; });
   $('rows').append(tr); renum();
 }
 async function saveRows() {
@@ -345,7 +351,7 @@ async function saveRows() {
   try {
     for (const tr of list) {
       const q = Math.max(1, Math.floor(num(tr.querySelector('.q').value))), price = num(tr.querySelector('.p').value);
-      await addDoc(collection(db, 'items'), { owner: me, type: 'parts', name: tr.querySelector('.n').value.trim(), cat: 'عام', city: shop.city, loc: `📦 ${q} - ` + (price > 0 ? `💰 ${price} د.ل - ` : ''), ph: shop.ph, map: '', img: tr.img || '', vip: false, at: serverTimestamp() });
+      await sync(addDoc(collection(db, 'items'), { shop: shop.id, vin: tr.querySelector('.v').value.trim(), owner: me, type: 'parts', name: tr.querySelector('.n').value.trim(), cat: 'عام', city: shop.city, loc: `📦 ${q} - ` + (price > 0 ? `💰 ${price} د.ل - ` : ''), ph: shop.ph, map: '', img: tr.img || '', vip: false, at: serverTimestamp() }));
       tr.remove();
     }
     closeBulk();
@@ -366,7 +372,7 @@ function openM(k) { if (shop && !k) { openBulk(); return; } if (k) sw(k); if (!s
 function closeM() { $('mod').classList.remove('open'); }
 function shrink(f) { return new Promise((ok, no) => { const img = new Image(); img.onload = () => { let w = Math.min(800, img.width), out; do { const cv = document.createElement('canvas'); cv.width = w; cv.height = img.height * w / img.width; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); out = cv.toDataURL('image/jpeg', 0.6); w *= 0.8; } while (out.length > 390000); URL.revokeObjectURL(img.src); ok(out); }; img.onerror = no; img.src = URL.createObjectURL(f); }); }
 async function upImg(e) { const f = e.target.files[0]; if (!f) return; imgB64 = await shrink(f); $('prev').src = imgB64; $('prev').style.display = 'block'; }
-async function save(e) { e.preventDefault(); if (!me) { alert('انتظر حتى يتم الاتصال.'); return; } const ph = $('iPh').value.trim(); if (!/^09[1-5]\d{7}$/.test(ph)) { alert('أدخل رقماً ليبياً صحيحاً من 10 أرقام.'); return; } const price = priced.includes(tab) ? $('iPrice').value.trim() : ''; const war = priced.includes(tab) ? $('iWar').value.trim() : ''; const qty = tab === 'parts' ? `📦 ${parseInt($('iQty').value) || 1} - ` : ''; const loc = (qty + (price ? `💰 ${price} د.ل - ` : '') + (war ? `🛡️ ضمان ${war} - ` : '') + $('iLoc').value.trim()).slice(0, 500); const btn = e.target.querySelector('.sub'); btn.disabled = true; try { await addDoc(collection(db, 'items'), { owner: me, type: tab, name: $('iName').value.trim().slice(0, 100), cat: $('iCat').value, city: $('iCity').value, loc, ph, map: tab === 'requests' ? '' : $('iMap').value.trim(), img: imgB64, vip: false, at: serverTimestamp() }); closeM(); } catch (err) { fail(err); } btn.disabled = false; }
+async function save(e) { e.preventDefault(); if (!me) { alert('انتظر حتى يتم الاتصال.'); return; } const ph = $('iPh').value.trim(); if (!/^09[1-5]\d{7}$/.test(ph)) { alert('أدخل رقماً ليبياً صحيحاً من 10 أرقام.'); return; } const price = priced.includes(tab) ? $('iPrice').value.trim() : ''; const war = priced.includes(tab) ? $('iWar').value.trim() : ''; const qty = tab === 'parts' ? `📦 ${parseInt($('iQty').value) || 1} - ` : ''; const loc = (qty + (price ? `💰 ${price} د.ل - ` : '') + (war ? `🛡️ ضمان ${war} - ` : '') + $('iLoc').value.trim()).slice(0, 500); const btn = e.target.querySelector('.sub'); btn.disabled = true; try { await sync(addDoc(collection(db, 'items'), { owner: me, type: tab, name: $('iName').value.trim().slice(0, 100), cat: [...$('iCat').selectedOptions].map(o => o.value).join('، ') || 'عام', city: $('iCity').value, loc, ph, map: tab === 'requests' ? '' : $('iMap').value.trim(), img: imgB64, vip: false, at: serverTimestamp() })); closeM(); } catch (err) { fail(err); } btn.disabled = false; }
 let dead = false;
 const media = v => String(v || '').startsWith('data:audio/') ? `<audio controls src="${esc(v)}"></audio>` : pic(v);
 const clock = t => t?.toDate ? t.toDate().toLocaleTimeString('ar-LY', {hour: '2-digit', minute: '2-digit'}) : '';
@@ -392,10 +398,11 @@ async function record() {
   };
   rec = r; r.start(); $('mic').textContent = '✔️'; $('mic').classList.add('rec'); $('cancel').style.display = 'block'; $('txt').placeholder = '🔴 جاري التسجيل';
 }
+function delMsg(id) { if (chat && confirm('حذف رسالتك؟')) deleteDoc(doc(db, 'chats', chat.id, 'messages', id)).catch(fail); }
 function stopRec(keep) { if (rec && rec.state !== 'inactive') { recKeep = keep; rec.stop(); } }
 function listen(c, sent) {
   if (stop) stop(); dead = false;
-  stop = onSnapshot(query(collection(db, 'chats', c.id, 'messages'), orderBy('at')), s => { $('msgs').innerHTML = s.docs.map(d => { const m = d.data(); return `<div class="msg ${m.from === me ? 'me' : ''}">${media(m.img)}${esc(m.text)}<small>${clock(m.at)}</small></div>`; }).join(''); $('msgs').scrollTop = 1e9; }, e => { dead = true; if (sent || e.code !== 'permission-denied') fail(e); });
+  stop = onSnapshot(query(collection(db, 'chats', c.id, 'messages'), orderBy('at')), s => { $('msgs').innerHTML = s.docs.map(d => { const m = d.data(); return `<div class="msg ${m.from === me ? 'me' : ''}">${media(m.img)}${esc(m.text)}<small>${clock(m.at)}${m.from === me ? ` <b onclick="delMsg('${d.id}')">🗑️</b>` : ''}</small></div>`; }).join(''); $('msgs').scrollTop = 1e9; }, e => { dead = true; if (sent || e.code !== 'permission-denied') fail(e); });
 }
 function openChat(c) { closeChat(); chat = c; $('cTit').textContent = c.name; $('bar').style.display = 'flex'; $('msgs').innerHTML = ''; $('chat').classList.add('open'); listen(c); }
 function closeChat() { stopRec(false); if (stop) stop(); stop = null; chat = null; $('chat').classList.remove('open'); }
@@ -412,7 +419,7 @@ const del = id => { if (confirm('حذف هذا العنصر؟')) deleteDoc(doc(d
 $('msgs').addEventListener('click', e => { if (e.target.tagName !== 'IMG') return; $('vImg').src = $('vSave').href = e.target.src; $('view').classList.add('open'); });
 const vv = window.visualViewport;
 if (vv) { const fit = () => { const c = $('chat').style; c.top = vv.offsetTop + 'px'; c.height = vv.height + 'px'; c.bottom = 'auto'; $('msgs').scrollTop = 1e9; }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
-Object.assign(window, {editItem, record, stopRec, account, closeAcc, register, login, forgot, addRow, saveRows, closeBulk, sell, unsell, draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, askRole, setRole, zoom, toggleAdm, vip, del, showMine, share, openShop, leaveShop, shareShop, sold});
+Object.assign(window, {delMsg, filterShop, editItem, record, stopRec, account, closeAcc, register, login, forgot, addRow, saveRows, closeBulk, sell, unsell, draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, askRole, setRole, zoom, toggleAdm, vip, del, showMine, share, openShop, leaveShop, shareShop, sold});
 draw();
 if (!role) askRole();
 auth.authStateReady().then(() => auth.currentUser ? {user: auth.currentUser} : signInAnonymously(auth)).then(async r => {
