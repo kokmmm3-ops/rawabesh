@@ -90,6 +90,10 @@ label input,label select{display:block;width:100%;margin-top:5px}
 #chat .row{display:flex;gap:12px;align-items:center;background:0;padding:8px 4px;margin:0}
 .av{width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#0084ff,#a033ff);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex:none}
 .row span{flex:1;min-width:0;text-align:right}.row small{display:block;color:var(--m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.stories{display:flex;gap:12px;overflow-x:auto;margin-bottom:12px}
+.story{background:0;border:0;width:76px;flex:none;font-size:.72rem;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.story i{display:flex;width:68px;height:68px;margin:0 auto 4px;border-radius:50%;border:3px solid #f59e0b;background:#fffbeb center/cover;align-items:center;justify-content:center;font-style:normal;font-size:1.6rem}
+#vipM .mbody input,#vipM .mbody select{display:block;width:100%;margin-top:5px}#qr{display:flex;justify-content:center;margin:8px}
 </style>
 </head>
 <body>
@@ -100,12 +104,14 @@ label input,label select{display:block;width:100%;margin-top:5px}
 <button class="pill" onclick="install()" id="insBtn">📲 تثبيت</button>
 <button class="pill" id="roleBtn" onclick="askRole()">👤</button>
 <button class="pill" id="accBtn" onclick="account()">🔐 دخول المحل</button>
+<button class="pill" onclick="openVip()">⭐ VIP</button>
 <button id="admBtn" style="display:none" class="pill" onclick="toggleAdm()">إدارة</button>
 <button class="pill" onclick="inbox()">💬 رسائلي<span id="msgCnt" class="badge" style="display:none">0</span></button>
 <a id="sup" target="_blank" class="pill">الدعم</a>
 </div>
 </header>
 <div class="wrap">
+<div class="stories" id="stories"></div>
 <div class="banner"><div><h3>تبحث عن قطعة غيار أو سيارة؟</h3><p>انشر طلبك ليراه أصحاب المحلات والروابش فوراً</p></div><button onclick="openM('requests')">+ اطلب الآن</button></div>
 <div class="tabs">
 <button class="tab active" data-k="shops" onclick="sw('shops')"><span class="ico">🏪</span>المحلات</button>
@@ -156,6 +162,7 @@ label input,label select{display:block;width:100%;margin-top:5px}
 <button class="sub" style="background:var(--a);margin-top:8px" onclick="login()">عندي حساب، دخول</button>
 <button class="mine" style="margin:8px 0 0" onclick="forgot()">نسيت كلمة السر</button>
 </div></div>
+<div id="vipM" class="modal"><div class="mbody"><div class="mhead"><h3>⭐ باقة VIP</h3><button class="cls" onclick="closeVip()">&times;</button></div><div id="vipBody"></div></div></div>
 <div id="role" class="modal"><div class="mbody">
 <h2>أهلاً بك في رابش</h2><p>كيف تريد الدخول؟</p>
 <button class="sub" onclick="setRole('customer')">👤 زبون / عميل</button>
@@ -189,7 +196,10 @@ async function install() {
   alert(/iPhone|iPad/.test(u) ? 'الآيفون: افتح الرابط في Safari، اضغط زر المشاركة، ثم "إضافة إلى الشاشة الرئيسية".' : /Android/.test(u) ? 'الأندرويد: افتح الرابط في Chrome، اضغط ⋮ ثم "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية".' : 'الحاسوب: افتح الرابط في Chrome أو Edge، ثم اضغط علامة التثبيت بجانب العنوان.');
 }
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
+// بيانات الدفع: اكتبها بين علامتي التنصيص
+const PAY = {phone: "0910218081", iban: "LY68006027000002012896231", name: "محمد شعبان مصباح محمد"};
 const B = 'https://www.' + 'gstatic' + '.com/firebasejs/10.14.1/';
 
 const {initializeApp} = await import(B + 'firebase-app.js');
@@ -271,6 +281,50 @@ async function forgot() {
 const sync = p => navigator.onLine ? p : void p.catch(fail);
 let sq = '';
 function filterShop(v) { sq = v; document.querySelectorAll('#list tr[data-s]').forEach(t => t.hidden = !norm(t.dataset.s).includes(norm(v))); }
+let vips = [], vipStop = null, receipt = '';
+const order = (a, b) => (a.rank || 999) - (b.rank || 999) || b.amount - a.amount;
+function drawStories() { $('stories').innerHTML = [...vips].sort(order).map(v => `<button class="story" onclick="openShop('${esc(v.id)}')"><i ${String(v.img).startsWith('data:image/') ? `style="background-image:url(${esc(v.img)})">` : '>🏪'}</i>⭐ ${esc(v.name)}</button>`).join(''); }
+function closeVip() { if (vipStop) vipStop(); vipStop = null; $('vipM').classList.remove('open'); }
+function openVip() {
+  if (!me) return;
+  closeVip(); $('vipM').classList.add('open');
+  if (adm) return adminVip();
+  const mine = data.filter(i => i.owner === me && shopTypes.includes(i.type));
+  if (!mine.length) { $('vipBody').innerHTML = '<div class="empty">أضف محلك أولاً ثم اشترك.</div>'; return; }
+  const row = (t, v) => v ? `<p style="margin:6px 0">${t}: <b dir="ltr">${esc(v)}</b> <button class="chip" onclick="copyTxt('${esc(v)}')">نسخ</button></p>` : '';
+  receipt = '';
+  $('vipBody').innerHTML = (PAY.iban || PAY.phone ? `<div id="qr"></div><button class="mine" onclick="saveQr()">⬇️ حفظ صورة QR</button>${row('الهاتف (وان باي)', PAY.phone)}${row('IBAN', PAY.iban)}${row('صاحب الحساب', PAY.name)}` : '<div class="empty">بيانات الدفع لم تُضف بعد.</div>') +
+    `<label>المحل<select id="vShop">${mine.map(i => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('')}</select></label><label>المبلغ (10 د.ل فأكثر)<input id="vAmt" inputmode="decimal"></label><label>رقم العملية المرجعي<input id="vRef" maxlength="40" dir="ltr"></label><label>📷 تصوير الإيصال<input type="file" accept="image/*" capture="environment" onchange="pickReceipt(event)"></label><label>🖼️ من الاستوديو<input type="file" accept="image/*" onchange="pickReceipt(event)"></label><p id="vOk"></p><button class="sub" onclick="sendVip()">إرسال طلب التفعيل</button>`;
+  if ((PAY.iban || PAY.phone) && window.QRCode) new QRCode($('qr'), {text: PAY.iban || PAY.phone, width: 200, height: 200});
+}
+async function pickReceipt(e) { const f = e.target.files[0]; if (f) { receipt = await shrink(f); $('vOk').textContent = '✅ تم اختيار الإيصال'; } }
+function copyTxt(t) { navigator.clipboard.writeText(t).then(() => alert('تم النسخ')).catch(() => prompt('انسخ:', t)); }
+function saveQr() { const c = $('qr').querySelector('canvas'); if (!c) return; const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'qr.png'; a.click(); }
+async function sendVip() {
+  const amount = num($('vAmt').value), ref = $('vRef').value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s/g, '').toUpperCase(), id = $('vShop').value;
+  if (amount < 10 || !/^[A-Z0-9-]{4,40}$/.test(ref) || !receipt) { alert('أدخل مبلغاً من 10 فأكثر، ورقم العملية (أرقام أو حروف إنجليزية)، وصورة الإيصال.'); return; }
+  if (!navigator.onLine) { alert('تحتاج إلى الإنترنت لإرسال الطلب.'); return; }
+  try { await setDoc(doc(db, 'vipRequests', ref), {owner: me, shop: id, name: find(id).name, amount, receipt, status: 'pending', at: serverTimestamp()}); closeVip(); alert('وصل طلبك، وهو قيد المراجعة.'); }
+  catch (e) { if (e.code === 'permission-denied') alert('رفض الطلب: قد يكون رقم العملية مستخدماً من قبل.'); else fail(e); }
+}
+function adminVip() {
+  let reqs = [];
+  const show = () => { if (!$('vipM').classList.contains('open')) return; $('vipBody').innerHTML = '<h3>طلبات قيد المراجعة</h3>' + (reqs.map(q => `<div class="card">${pic(q.receipt).replace('<img ', `<img onclick="bigImg(this.src)" `)}<b>${esc(q.name)}</b><p>${Number(q.amount)} د.ل — ${esc(q.id)}</p><button class="abtn wa" onclick="decide('${esc(q.id)}',true)">✅ موافقة</button> <button class="abtn del" onclick="decide('${esc(q.id)}',false)">رفض</button></div>`).join('') || '<p>لا توجد طلبات.</p>') + '<h3>المميزون</h3>' + [...vips].sort(order).map(v => `<div class="card"><b>${esc(v.name)}</b><p>${Number(v.amount)} د.ل — الترتيب: ${v.rank || 'حسب المبلغ'}</p><button class="abtn" onclick="setRank('${esc(v.id)}')">ترقيم</button> <button class="abtn del" onclick="dropVip('${esc(v.id)}')">إلغاء</button></div>`).join(''); };
+  window.decide = async (ref, ok) => {
+    const q = reqs.find(x => x.id === ref);
+    if (!q || !confirm(ok ? 'تأكدت من وصول المبلغ إلى حسابك؟' : 'رفض الطلب؟')) return;
+    try {
+      if (ok) { const d = await getDoc(doc(db, 'items', q.shop)); if (!d.exists() || d.data().owner !== q.owner) { alert('المحل غير موجود.'); return; } await setDoc(doc(db, 'vip', q.shop), {name: d.data().name, img: d.data().img || '', amount: q.amount, rank: 0}); }
+      await updateDoc(doc(db, 'vipRequests', ref), {status: ok ? 'approved' : 'rejected'});
+    } catch (e) { fail(e); }
+  };
+  window.redrawVip = show;
+  vipStop = onSnapshot(query(collection(db, 'vipRequests'), where('status', '==', 'pending')), x => { reqs = x.docs.map(d => ({id: d.id, ...d.data()})); show(); }, fail);
+  show();
+}
+function setRank(id) { const v = prompt('رقم الترتيب (1 هو الأول، 0 حسب المبلغ)'); if (v !== null) updateDoc(doc(db, 'vip', id), {rank: Math.floor(num(v))}).catch(fail); }
+function dropVip(id) { if (confirm('إلغاء التمييز؟')) deleteDoc(doc(db, 'vip', id)).catch(fail); }
+function bigImg(src) { $('vImg').src = $('vSave').href = src; $('view').classList.add('open'); }
 function draw() {
   const q = norm($('q').value.trim()), city = $('city').value;
   $('mineBtn').classList.toggle('on', mineOnly);
@@ -419,7 +473,7 @@ const del = id => { if (confirm('حذف هذا العنصر؟')) deleteDoc(doc(d
 $('msgs').addEventListener('click', e => { if (e.target.tagName !== 'IMG') return; $('vImg').src = $('vSave').href = e.target.src; $('view').classList.add('open'); });
 const vv = window.visualViewport;
 if (vv) { const fit = () => { const c = $('chat').style; c.top = vv.offsetTop + 'px'; c.height = vv.height + 'px'; c.bottom = 'auto'; $('msgs').scrollTop = 1e9; }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
-Object.assign(window, {delMsg, filterShop, editItem, record, stopRec, account, closeAcc, register, login, forgot, addRow, saveRows, closeBulk, sell, unsell, draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, askRole, setRole, zoom, toggleAdm, vip, del, showMine, share, openShop, leaveShop, shareShop, sold});
+Object.assign(window, {openVip, closeVip, pickReceipt, copyTxt, saveQr, sendVip, setRank, dropVip, bigImg, delMsg, filterShop, editItem, record, stopRec, account, closeAcc, register, login, forgot, addRow, saveRows, closeBulk, sell, unsell, draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, askRole, setRole, zoom, toggleAdm, vip, del, showMine, share, openShop, leaveShop, shareShop, sold});
 draw();
 if (!role) askRole();
 auth.authStateReady().then(() => auth.currentUser ? {user: auth.currentUser} : signInAnonymously(auth)).then(async r => {
@@ -427,6 +481,7 @@ auth.authStateReady().then(() => auth.currentUser ? {user: auth.currentUser} : s
   if (location.hash.startsWith('#shop-')) openShop(location.hash.slice(6));
   onSnapshot(query(collection(db, 'items'), orderBy('at', 'desc'), limit(500)), s => { data = s.docs.map(d => ({id: d.id, ...d.data()})); draw(); }, fail);
   onSnapshot(query(collection(db, 'chats'), where('members', 'array-contains', me)), s => { chats = s.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => (b.at?.seconds || 9e12) - (a.at?.seconds || 9e12)); const b = $('msgCnt'); b.textContent = chats.length; b.style.display = chats.length ? 'inline-block' : 'none'; }, fail);
+  onSnapshot(collection(db, 'vip'), x => { vips = x.docs.map(d => ({id: d.id, ...d.data()})); drawStories(); window.redrawVip?.(); }, e => console.error(e));
   isAdmin = (await getDoc(doc(db, 'admins', me))).exists();
   if (isAdmin || location.hash === '#admin') $('admBtn').style.display = '';
 }).catch(fail);
