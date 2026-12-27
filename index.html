@@ -95,6 +95,11 @@ label input,label select{display:block;width:100%;margin-top:5px}
 .story i{display:flex;width:68px;height:68px;margin:0 auto 4px;border-radius:50%;border:3px solid #f59e0b;background:#fffbeb center/cover;align-items:center;justify-content:center;font-style:normal;font-size:1.6rem}
 #vipM .mbody input,#vipM .mbody select{display:block;width:100%;margin-top:5px}#qr{display:flex;justify-content:center;margin:8px}
 #toast{position:fixed;top:8px;left:8px;right:8px;z-index:400;background:#0f172a;color:#fff;padding:12px 16px;border-radius:14px;display:none;font-size:.9rem;box-shadow:0 6px 20px #0005}
+body.dark{--bg:#0b1220;--c:#151f32;--t:#e5e7eb;--m:#94a3b8;--b:#263248}
+body.dark input,body.dark select{background:#0f1a2c;color:var(--t)}body.dark .card.vip{background:#2a2410}
+body.dark #txt{-webkit-text-fill-color:#e5e7eb;color:#e5e7eb;background:#0f1a2c}body.dark #chat .msg{background:#263248}body.dark #chat .msg.me{background:#0084ff}
+@keyframes up{from{opacity:0;transform:translateY(10px)}}.card{animation:up .3s ease}button:active,.abtn:active{transform:scale(.96)}
+.story i{box-shadow:0 0 0 3px #ec489955,0 4px 12px #f59e0b66}
 </style>
 </head>
 <body>
@@ -108,6 +113,7 @@ label input,label select{display:block;width:100%;margin-top:5px}
 <button class="pill" id="accBtn" onclick="account()">🔐 دخول المحل</button>
 <button class="pill" onclick="openVip()">⭐ VIP</button>
 <button class="pill" id="bell" onclick="askNotify()">🔔 الإشعارات</button>
+<button class="pill" onclick="theme()" id="thBtn">🌙</button>
 <button id="admBtn" style="display:none" class="pill" onclick="toggleAdm()">إدارة</button>
 <button class="pill" onclick="inbox()">💬 رسائلي<span id="msgCnt" class="badge" style="display:none">0</span></button>
 <a id="sup" target="_blank" class="pill">الدعم</a>
@@ -166,6 +172,7 @@ label input,label select{display:block;width:100%;margin-top:5px}
 <button class="mine" style="margin:8px 0 0" onclick="forgot()">نسيت كلمة السر</button>
 </div></div>
 <div id="vipM" class="modal"><div class="mbody"><div class="mhead"><h3>⭐ باقة VIP</h3><button class="cls" onclick="closeVip()">&times;</button></div><div id="vipBody"></div></div></div>
+<div id="se" class="modal"><div class="mbody"><div class="mhead"><h3>تعديل المحل</h3><button class="cls" onclick="closeShopEdit()">&times;</button></div><label>اسم المحل<input id="sName" maxlength="100"></label><label>العنوان والتخصص<input id="sLoc" maxlength="500"></label><label>الهاتف<input id="sPh" type="tel" maxlength="10"></label><label>المنطقة<select id="sCity"></select></label><label>التصنيف<select id="sCat" multiple></select></label><label>رابط الخريطة<input id="sMap" type="url"></label><label>صورة جديدة (اختياري)<input type="file" accept="image/*" id="sImg"></label><button class="sub" id="sSave" onclick="saveShop()">حفظ</button></div></div>
 <div id="role" class="modal"><div class="mbody">
 <h2>أهلاً بك في رابش</h2><p>كيف تريد الدخول؟</p>
 <button class="sub" onclick="setRole('customer')">👤 زبون / عميل</button>
@@ -345,6 +352,9 @@ function notify(title, body) {
   navigator.vibrate?.(200);
   if (window.Notification?.permission === 'granted') navigator.serviceWorker?.ready.then(g => g.showNotification(title, {body, dir: 'rtl', tag: title + body})).catch(() => {});
 }
+function askPart() { const t = $('q').value.trim(); openM('requests'); $('iName').value = t; $('iLoc').value = 'أبحث عن هذه القطعة'; }
+function theme(d = !document.body.classList.contains('dark')) { document.body.classList.toggle('dark', d); $('thBtn').textContent = d ? '☀️' : '🌙'; try { localStorage.setItem('dark', d ? 1 : ''); } catch (e) {} }
+try { theme(!!localStorage.getItem('dark')); } catch (e) {}
 function draw() {
   const q = norm($('q').value.trim()), city = $('city').value;
   $('mineBtn').classList.toggle('on', mineOnly);
@@ -357,11 +367,11 @@ function draw() {
   const rows = shop ? [...shopData].sort((a, b) => (b.id === shop.id) - (a.id === shop.id)) : data.filter(match).sort((a, b) => (a.sold ? 1 : 0) - (b.sold ? 1 : 0) || (b.vip ? 1 : 0) - (a.vip ? 1 : 0));
   const head = shop ? (owned && auth.currentUser?.isAnonymous ? `<button class="mine" onclick="account()">🔐 احمِ محلك: سجّل ببريدك</button>` : '') + `<div class="banner"><div><h3>🏬 ${esc(shop.name)}</h3><p>${owned ? 'هذه صفحة محلك، أضف بضاعتك بالزر الأخضر' : 'كل بضاعة المحل'}</p></div><button onclick="shareShop()">📤 رابط المحل</button></div><button class="mine" onclick="leaveShop()">↩️ رجوع</button>` : '';
   if (shop) { $('list').innerHTML = head + shopView(owned); filterShop(sq); return; }
-  $('list').innerHTML = head + (rows.map(i => `<div class="card ${i.vip ? 'vip' : ''}">${pic(i.img)}<h3>${i.vip ? '⭐ ' : ''}${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span><span class="tag">${esc(i.cat)}</span>${i.sold ? '<span class="tag">✅ تم البيع</span>' : ''}<br>${esc(i.loc)}</p><div class="cacts">${!shop && shopTypes.includes(i.type) ? `<button class="abtn chatbtn" onclick="openShop('${i.id}')">🏬 صفحة المحل</button>` : ''}${i.owner === me && priced.includes(i.type) ? `<button class="abtn" onclick="sold('${i.id}')">${i.sold ? '↩️ متوفر من جديد' : '✅ تم البيع'}</button>` : ''}${i.owner !== me && !i.sold ? `<button class="abtn chatbtn" onclick="startChat('${i.id}')">💬 مراسلة وصور</button>` : ''}${i.sold ? '' : `<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a>`}<button class="abtn" onclick="share('${i.id}')">📤 مشاركة</button>${/^https:\/\//.test(i.map) ? `<a class="abtn" target="_blank" rel="noopener" href="${esc(i.map)}">📍 الخريطة</a>` : ''}${adm ? `<button class="abtn" onclick="vip('${i.id}')">${(shopTypes.includes(i.type) ? vips.some(v => v.id === i.id) : i.vip) ? '✖️ إلغاء VIP' : '⭐ تمييز'}</button>` : ''}${adm || i.owner === me ? `<button class="abtn del" onclick="del('${i.id}')">حذف</button>` : ''}</div></div>`).join('') || `<div class="empty">${mineOnly ? 'ليس لديك إعلانات بعد.' : 'لا توجد نتائج في هذا القسم حالياً، كن أول من يضيف.'}</div>`);
+  $('list').innerHTML = head + (rows.map(i => `<div class="card ${i.vip ? 'vip' : ''}">${pic(i.img)}<h3>${i.vip ? '⭐ ' : ''}${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span><span class="tag">${esc(i.cat)}</span>${i.sold ? '<span class="tag">✅ تم البيع</span>' : ''}<br>${esc(i.loc)}</p><div class="cacts">${!shop && shopTypes.includes(i.type) ? `<button class="abtn chatbtn" onclick="openShop('${i.id}')">🏬 صفحة المحل</button>` : ''}${i.owner === me && priced.includes(i.type) ? `<button class="abtn" onclick="sold('${i.id}')">${i.sold ? '↩️ متوفر من جديد' : '✅ تم البيع'}</button>` : ''}${i.owner !== me && !i.sold ? `<button class="abtn chatbtn" onclick="startChat('${i.id}')">💬 مراسلة وصور</button>` : ''}${i.sold ? '' : `<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a>`}<button class="abtn" onclick="share('${i.id}')">📤 مشاركة</button>${/^https:\/\//.test(i.map) ? `<a class="abtn" target="_blank" rel="noopener" href="${esc(i.map)}">📍 الخريطة</a>` : ''}${adm ? `<button class="abtn" onclick="vip('${i.id}')">${(shopTypes.includes(i.type) ? vips.some(v => v.id === i.id) : i.vip) ? '✖️ إلغاء VIP' : '⭐ تمييز'}</button>` : ''}${adm || i.owner === me ? `<button class="abtn del" onclick="del('${i.id}')">حذف</button>` : ''}</div></div>`).join('') || `<div class="empty">${mineOnly ? 'ليس لديك إعلانات بعد.' : 'لا توجد نتائج في هذا القسم حالياً، كن أول من يضيف.'}${q && !mineOnly ? '<button class="sub" style="margin-top:12px" onclick="askPart()">📣 لم تجدها؟ اطلبها ليصل الجميع</button>' : ''}</div>`);
 }
 function shopView(owned) {
   const info = shopData.find(x => x.id === shop.id) || shop;
-  const contact = `<div class="card">${pic(info.img)}<p>${esc(info.loc)}</p><div class="cacts">${owned ? '' : `<button class="abtn chatbtn" onclick="startChat('${info.id}')">💬 مراسلة</button>`}<a class="abtn call" href="tel:${esc(info.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(info.ph).slice(1))}">واتساب</a></div></div>`;
+  const contact = (owned ? `<button class="mine" onclick="editShop()">✏️ تعديل بيانات المحل</button>` : '') + `<div class="card">${pic(info.img)}<h3>${esc(info.name)}</h3><p><span class="tag">${esc(info.city)}</span><span class="tag">${esc(info.cat)}</span><br>${esc(info.loc)}</p><div class="cacts">${owned ? '' : `<button class="abtn chatbtn" onclick="startChat('${info.id}')">💬 مراسلة</button>`}<a class="abtn call" href="tel:${esc(info.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(info.ph).slice(1))}">واتساب</a>${/^https:\/\//.test(info.map) ? `<a class="abtn" target="_blank" rel="noopener" href="${esc(info.map)}">📍 الخريطة</a>` : ''}</div></div>`;
   const items = goods(), mine = owned || adm;
   if (!items.length) return contact + '<div class="empty">لا توجد بضاعة بعد.</div>';
   let total = 0;
@@ -369,9 +379,9 @@ function shopView(owned) {
     const q = qtyOf(i), out = Number(i.soldN) || (i.sold ? q : 0), left = Math.max(0, q - out), p = (String(i.loc).match(/💰 ([\d.]+) د\.ل/) || [])[1];
     total += out;
     const acts = mine ? `${left ? `<button onclick="sell('${i.id}')">✅ بيع</button>` : ''}${out ? `<button onclick="unsell('${i.id}')">↩️</button>` : ''}<button onclick="editItem('${i.id}')">✏️ تعديل</button><button class="del" onclick="del('${i.id}')">حذف</button>` : left ? `<button class="chatbtn" onclick="startChat('${i.id}')">💬 اسأل</button>` : '';
-    return `<tr data-s="${esc(i.name + ' ' + (i.vin || ''))}"><td>${n + 1}</td><td><b>${esc(i.name)}</b><br>${i.vin ? `<small>${esc(i.vin)}</small><br>` : ''}${acts}</td><td>${left || 'نفدت'}</td>${mine ? `<td>${out}</td>` : ''}<td>${p ? esc(p) + ' د.ل' : '-'}</td><td>${String(i.img || '').startsWith('data:image/') ? `<img src="${esc(i.img)}" alt="" onclick="zoom('${i.id}')">` : '-'}</td></tr>`;
+    return `<tr data-s="${esc(i.name + ' ' + (i.vin || ''))}"><td>${n + 1}</td><td><b>${esc(i.name)}</b><br>${i.vin ? `<small>${esc(i.vin)}</small><br>` : ''}${descOf(i) ? `<small>${esc(descOf(i))}</small><br>` : ''}${acts}</td><td>${left || 'نفدت'}</td>${mine ? `<td>${out}</td>` : ''}<td>${p ? esc(p) + ' د.ل' : '-'}</td><td>${String(i.img || '').startsWith('data:image/') ? `<img src="${esc(i.img)}" alt="" onclick="zoom('${i.id}')">` : '-'}</td></tr>`;
   }).join('');
-  return contact + `<div class="srow"><input placeholder="🔍 ابحث بالاسم أو رقم الهيكل" value="${esc(sq)}" oninput="filterShop(this.value)"></div><table class="tbl"><tr><th style="width:8%">#</th><th>القطعة</th><th style="width:14%">المتوفر</th>${mine ? '<th style="width:13%">المباع</th>' : ''}<th style="width:17%">السعر</th><th style="width:17%">الصورة</th></tr>${body}</table>` + (mine ? `<div class="card"><h3>مجموع القطع المباعة: ${total}</h3></div>` : '');
+  return contact + `<div class="srow"><input placeholder="🔍 ابحث بالاسم أو رقم الهيكل" value="${esc(sq)}" oninput="filterShop(this.value)"></div><table class="tbl"><tr><th style="width:8%">#</th><th>القطعة</th><th style="width:14%">المتوفر</th>${mine ? '<th style="width:13%">المباع</th>' : ''}<th style="width:17%">السعر</th><th style="width:17%">الصورة</th></tr>${body}</table>` + (mine ? `<div class="card"><h3>📊 ملخص المحل</h3><p>الأصناف: ${items.length}<br>القطع المتوفرة: ${items.reduce((t, i) => t + Math.max(0, qtyOf(i) - soldOf(i)), 0)}<br>القطع المباعة: ${total}<br>قيمة المبيعات (بالسعر الحالي): ${items.reduce((t, i) => t + soldOf(i) * priceOf(i), 0).toLocaleString('en')} د.ل<br>قيمة المخزون: ${items.reduce((t, i) => t + Math.max(0, qtyOf(i) - soldOf(i)) * priceOf(i), 0).toLocaleString('en')} د.ل</p><button class="mine" onclick="exportCsv()">⬇️ تنزيل الجرد (Excel)</button></div>` : '');
 }
 function zoom(id) { closeChat(); const i = find(id); $('cTit').textContent = i.name; $('bar').style.display = 'none'; $('msgs').innerHTML = pic(i.img).replace('<img ', '<img style="max-width:100%" '); $('chat').classList.add('open'); }
 async function openShop(id) { try { const d = await getDoc(doc(db, 'items', id)); if (!d.exists()) { alert('هذا المحل لم يعد موجوداً.'); return; } if (shopStop) shopStop(); shop = {id, ...d.data()}; shopData = [shop]; mineOnly = false; shopStop = onSnapshot(query(collection(db, 'items'), where('owner', '==', shop.owner)), s => { shopData = s.docs.map(x => ({id: x.id, ...x.data()})); draw(); }, fail); draw(); $('list').scrollIntoView(); } catch (err) { fail(err); } }
@@ -394,15 +404,15 @@ function editItem(id) {
   tr.querySelector('.n').value = i.name;
   tr.querySelector('.q').value = Math.max(0, qtyOf(i) - soldOf(i));
   tr.querySelector('.p').value = (String(i.loc).match(/💰 ([\d.]+) د\.ل/) || [])[1] || '';
-  tr.querySelector('.v').value = i.vin || ''; if (i.img) tr.querySelector('.ok').textContent = '✅';
+  tr.querySelector('.v').value = i.vin || ''; tr.querySelector('.d').value = descOf(i); if (i.img) tr.querySelector('.ok').textContent = '✅';
   $('bulk').classList.add('open');
 }
 async function saveEdit() {
   const i = find(editId), tr = $('rows').firstElementChild, name = tr.querySelector('.n').value.trim();
   if (!i || !name) { alert('اكتب اسم القطعة.'); return; }
   const left = Math.max(0, Math.floor(num(tr.querySelector('.q').value))), price = num(tr.querySelector('.p').value), out = soldOf(i);
-  const rest = String(i.loc).replace(/📦 \d+ - /, '').replace(/💰 [\d.]+ د\.ل - /, '');
-  const change = {name, vin: tr.querySelector('.v').value.trim(), loc: (`📦 ${left + out} - ` + (price > 0 ? `💰 ${price} د.ل - ` : '') + rest).slice(0, 500), sold: left === 0, soldN: out};
+  const rest = tr.querySelector('.d').value.trim();
+  const change = {ed: Date.now(), name, vin: tr.querySelector('.v').value.trim(), loc: (`📦 ${left + out} - ` + (price > 0 ? `💰 ${price} د.ل - ` : '') + rest).slice(0, 500), sold: left === 0, soldN: out};
   if (tr.img) change.img = tr.img;
   $('bSave').disabled = true;
   try { await sync(updateDoc(doc(db, 'items', i.id), change)); closeBulk(); } catch (err) { fail(err); }
@@ -413,7 +423,7 @@ function closeBulk() { $('bulk').classList.remove('open'); }
 function renum() { [...$('rows').children].forEach((tr, n) => tr.cells[0].textContent = base + n + 1); }
 function addRow() {
   const tr = document.createElement('tr');
-  tr.innerHTML = '<td></td><td><input class="n" maxlength="100"><input class="v" maxlength="30" placeholder="رقم الهيكل"></td><td><input class="q" inputmode="numeric" value="1"></td><td><input class="p" inputmode="decimal"></td><td><label class="pick">📷<input type="file" accept="image/*" capture="environment"></label> <label class="pick">🖼️<input type="file" accept="image/*"></label><span class="ok"></span></td>';
+  tr.innerHTML = '<td></td><td><input class="n" maxlength="100"><input class="v" maxlength="30" placeholder="رقم الهيكل"><input class="d" maxlength="120" placeholder="الوصف / الضمان"></td><td><input class="q" inputmode="numeric" value="1"></td><td><input class="p" inputmode="decimal"></td><td><label class="pick">📷<input type="file" accept="image/*" capture="environment"></label> <label class="pick">🖼️<input type="file" accept="image/*"></label><span class="ok"></span></td>';
   tr.querySelectorAll('[type=file]').forEach(el => el.onchange = async e => { const f = e.target.files[0]; if (!f) return; tr.img = await shrink(f); tr.querySelector('.ok').textContent = '✅'; });
   $('rows').append(tr); renum();
 }
@@ -425,12 +435,29 @@ async function saveRows() {
   try {
     for (const tr of list) {
       const q = Math.max(1, Math.floor(num(tr.querySelector('.q').value))), price = num(tr.querySelector('.p').value);
-      await sync(addDoc(collection(db, 'items'), { shop: shop.id, vin: tr.querySelector('.v').value.trim(), owner: me, type: 'parts', name: tr.querySelector('.n').value.trim(), cat: 'عام', city: shop.city, loc: `📦 ${q} - ` + (price > 0 ? `💰 ${price} د.ل - ` : ''), ph: shop.ph, map: '', img: tr.img || '', vip: false, at: serverTimestamp() }));
+      await sync(addDoc(collection(db, 'items'), { shop: shop.id, vin: tr.querySelector('.v').value.trim(), owner: me, type: 'parts', name: tr.querySelector('.n').value.trim(), cat: 'عام', city: shop.city, loc: `📦 ${q} - ` + (price > 0 ? `💰 ${price} د.ل - ` : '') + tr.querySelector('.d').value.trim(), ph: shop.ph, map: '', img: tr.img || '', vip: false, at: serverTimestamp() }));
       tr.remove();
     }
     closeBulk();
   } catch (err) { fail(err); renum(); }
   $('bSave').disabled = false;
+}
+const descOf = i => String(i.loc).replace(/📦 \d+ - /, '').replace(/💰 [\d.]+ د\.ل - /, '');
+const priceOf = i => Number((String(i.loc).match(/💰 ([\d.]+) د\.ل/) || [])[1]) || 0;
+function editShop() { const i = find(shop.id); $('sName').value = i.name; $('sLoc').value = i.loc; $('sImg').value = ''; $('sPh').value = i.ph; $('sMap').value = i.map || ''; $('sCity').replaceChildren(...cities.map(c => new Option(c, c, false, c === i.city))); $('sCat').replaceChildren(...cats.map(c => new Option(c, c, false, String(i.cat).split('، ').includes(c)))); $('se').classList.add('open'); }
+function closeShopEdit() { $('se').classList.remove('open'); }
+async function saveShop() {
+  const name = $('sName').value.trim(), loc = $('sLoc').value.trim(), f = $('sImg').files[0];
+  if (!name || !loc) { alert('اكتب الاسم والعنوان.'); return; }
+  $('sSave').disabled = true;
+  try { const ph = $('sPh').value.trim(); if (!/^09[1-5]\d{7}$/.test(ph)) { alert('رقم الهاتف غير صحيح.'); $('sSave').disabled = false; return; }
+    const change = {name, loc, ph, city: $('sCity').value, cat: [...$('sCat').selectedOptions].map(o => o.value).join('، ') || 'عام', map: $('sMap').value.trim(), ed: Date.now()}; if (f) change.img = await shrink(f); await sync(updateDoc(doc(db, 'items', shop.id), change)); Object.assign(shop, {name, ph: change.ph, city: change.city}); closeShopEdit(); draw(); } catch (e) { fail(e); }
+  $('sSave').disabled = false;
+}
+function exportCsv() {
+  const cell = v => { let t = String(v ?? ''); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+  const rows = [['#', 'القطعة', 'رقم الهيكل', 'الوصف', 'المتوفر', 'المباع', 'السعر'], ...goods().map((i, n) => [n + 1, i.name, i.vin, descOf(i), Math.max(0, qtyOf(i) - soldOf(i)), soldOf(i), priceOf(i)])];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(x => x.map(cell).join(',')).join('\r\n')], {type: 'text/csv'})); a.download = 'bidaa.csv'; a.click();
 }
 const qtyOf = i => Number((String(i.loc).match(/📦 (\d+) - /) || [])[1] || 1);
 function sell(id) {
@@ -501,7 +528,7 @@ $('msgs').addEventListener('click', e => { if (e.target.tagName !== 'IMG') retur
 const vv = window.visualViewport;
 if (vv) { const fit = () => { const c = $('chat').style; c.top = vv.offsetTop + 'px'; c.height = vv.height + 'px'; c.bottom = 'auto'; $('msgs').scrollTop = 1e9; }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
 bellUI();
-Object.assign(window, {askNotify, openVip, closeVip, pickReceipt, copyTxt, saveQr, sendVip, setRank, dropVip, bigImg, delMsg, filterShop, editItem, record, stopRec, account, closeAcc, register, login, forgot, addRow, saveRows, closeBulk, sell, unsell, draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, askRole, setRole, zoom, toggleAdm, vip, del, showMine, share, openShop, leaveShop, shareShop, sold});
+Object.assign(window, {askPart, theme, editShop, closeShopEdit, saveShop, exportCsv, askNotify, openVip, closeVip, pickReceipt, copyTxt, saveQr, sendVip, setRank, dropVip, bigImg, delMsg, filterShop, editItem, record, stopRec, account, closeAcc, register, login, forgot, addRow, saveRows, closeBulk, sell, unsell, draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, askRole, setRole, zoom, toggleAdm, vip, del, showMine, share, openShop, leaveShop, shareShop, sold});
 draw();
 if (!role) askRole();
 auth.authStateReady().then(() => auth.currentUser ? {user: auth.currentUser} : signInAnonymously(auth)).then(async r => {
