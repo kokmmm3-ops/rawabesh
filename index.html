@@ -2,6 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://cdnjs.cloudflare.com">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
 <title>قطع غيار سيارات وشاحنات جديدة مستعملة رابش</title>
 <style>
@@ -91,7 +93,7 @@ label input,label select{display:block;width:100%;margin-top:5px}
 .av{width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#0084ff,#a033ff);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex:none}
 .row span{flex:1;min-width:0;text-align:right}.row small{display:block;color:var(--m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
 .stories{display:flex;gap:12px;overflow-x:auto;margin-bottom:12px;padding:8px 6px}
-.story{background:0;border:0;width:76px;flex:none;font-size:.72rem;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.story{background:0;border:0;padding:6px 0 0;width:76px;flex:none;font-size:.72rem;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .story i{display:flex;width:68px;height:68px;margin:0 auto 4px;border-radius:50%;border:3px solid #f59e0b;background:#fffbeb center/cover;align-items:center;justify-content:center;font-style:normal;font-size:1.6rem}
 #vipM .mbody input,#vipM .mbody select{display:block;width:100%;margin-top:5px}#qr{display:flex;justify-content:center;margin:8px}
 #toast{position:fixed;top:8px;left:8px;right:8px;z-index:400;background:#0f172a;color:#fff;padding:12px 16px;border-radius:14px;display:none;font-size:.9rem;box-shadow:0 6px 20px #0005}
@@ -261,7 +263,9 @@ const WA = 'https://' + 'wa' + '.me/';
 
 $('sup').href = WA + SUPPORT;
 const esc = s => String(s || '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-const pic = s => String(s || '').startsWith('data:image/') ? `<img src="${esc(s)}" alt="">` : '';
+const okImg = v => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v);
+const okId = v => /^[A-Za-z0-9]{1,40}$/.test(v);
+const pic = s => okImg(s) ? `<img src="${s}" alt="">` : '';
 const fail = e => { console.error(e); alert('تعذر الاتصال: ' + (e.code || e.message)); };
 const norm = s => String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/هونداي|هونداى/g, 'هيونداي');
 const needAcc = () => !auth.currentUser || auth.currentUser.isAnonymous;
@@ -293,7 +297,7 @@ let sq = '';
 function filterShop(v) { sq = v; document.querySelectorAll('#list tr[data-s]').forEach(t => t.hidden = !norm(t.dataset.s).includes(norm(v))); }
 let vips = [], vipStop = null, receipt = '';
 const order = (a, b) => (a.rank || 999) - (b.rank || 999) || b.amount - a.amount;
-function drawStories() { $('stories').innerHTML = [...vips].sort(order).map(v => `<button class="story" onclick="openShop('${esc(v.id)}')"><i ${String(v.img).startsWith('data:image/') ? `style="background-image:url(${esc(v.img)})">` : '>🏪'}</i>⭐ ${esc(v.name)}</button>`).join(''); }
+function drawStories() { $('stories').innerHTML = [...vips].sort(order).map(v => `<button class="story" onclick="openShop('${esc(v.id)}')"><i ${okImg(v.img) ? `style="background-image:url(${v.img})">` : '>🏪'}</i>⭐ ${esc(v.name)}</button>`).join(''); }
 function closeVip() { if (vipStop) vipStop(); vipStop = null; $('vipM').classList.remove('open'); }
 function openVip() {
   if (!me) return;
@@ -356,7 +360,7 @@ function askPart() { const t = $('q').value.trim(); openM('requests'); $('iName'
 function theme(d = !document.body.classList.contains('dark')) { document.body.classList.toggle('dark', d); $('thBtn').textContent = d ? '☀️' : '🌙'; try { localStorage.setItem('dark', d ? 1 : ''); } catch (e) {} }
 try { theme(!!localStorage.getItem('dark')); } catch (e) {}
 let tabData = [], mineData = [], pageN = 20, pageTab = '', subKey = '', tabStop = null, loading = true;
-const rowsOf = x => x.docs.map(d => ({id: d.id, ...d.data()}));
+const rowsOf = x => x.docs.filter(d => okId(d.id)).map(d => ({...d.data(), id: d.id}));
 function merge() { data = [...new Map([...tabData, ...mineData].map(i => [i.id, i])).values()].sort((a, b) => (b.at?.seconds || 9e12) - (a.at?.seconds || 9e12)); draw(); }
 function load() {
   if (!me || shop || tab === 'parts') return;
@@ -379,7 +383,7 @@ function partsFound(q, city) {
   if (!allParts) return '<div class="empty">⏳ أبحث في بضاعة المحلات...</div>';
   const found = allParts.filter(i => !i.sold && (city === 'الكل' || i.city === city) && q.split(/\s+/).every(w => norm(i.name + ' ' + (i.vin || '') + ' ' + i.loc).includes(w))).slice(0, 30);
   if (!found.length) return '';
-  return '<h3 style="margin:8px 0">🔩 قطع في المحلات</h3>' + found.map(i => { const shopId = i.shop || data.find(x => x.owner === i.owner && shopTypes.includes(x.type))?.id; return `<div class="card">${pic(i.img)}<h3>${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span>${priceOf(i) ? `<span class="tag">${priceOf(i)} د.ل</span>` : ''}<br>${esc((i.vin || '') + ' ' + descOf(i))}</p><div class="cacts">${shopId ? `<button class="abtn chatbtn" onclick="openShop('${esc(shopId)}')">🏬 صفحة المحل</button>` : ''}<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a><button class="abtn" onclick="report('${i.id}')">🚩 إبلاغ</button></div></div>`; }).join('');
+  return '<h3 style="margin:8px 0">🔩 قطع في المحلات</h3>' + found.map(i => { const shopId = i.shop || data.find(x => x.owner === i.owner && shopTypes.includes(x.type))?.id; const sid = okId(shopId) ? shopId : ''; return `<div class="card">${pic(i.img)}<h3>${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span>${priceOf(i) ? `<span class="tag">${priceOf(i)} د.ل</span>` : ''}<br>${esc((i.vin || '') + ' ' + descOf(i))}</p><div class="cacts">${sid ? `<button class="abtn chatbtn" onclick="openShop('${sid}')">🏬 صفحة المحل</button>` : ''}<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a><button class="abtn" onclick="report('${i.id}')">🚩 إبلاغ</button></div></div>`; }).join('');
 }
 function report(id) { const i = find(id); if (i) window.open(WA + SUPPORT + '?text=' + encodeURIComponent(`بلاغ عن إعلان في رابش\nالاسم: ${i.name}\nالهاتف: ${i.ph}\nالمعرّف: ${id}\nالسبب: `)); }
 function draw() {
@@ -414,7 +418,7 @@ function shopView(owned) {
   return contact + `<div class="srow"><input placeholder="🔍 ابحث بالاسم أو رقم الهيكل" value="${esc(sq)}" oninput="filterShop(this.value)"></div><table class="tbl"><tr><th style="width:8%">#</th><th>القطعة</th><th style="width:14%">المتوفر</th>${mine ? '<th style="width:13%">المباع</th>' : ''}<th style="width:17%">السعر</th><th style="width:17%">الصورة</th></tr>${body}</table>` + (mine ? `<div class="card"><h3>📊 ملخص المحل</h3><p>الأصناف: ${items.length}<br>القطع المتوفرة: ${items.reduce((t, i) => t + Math.max(0, qtyOf(i) - soldOf(i)), 0)}<br>القطع المباعة: ${total}<br>قيمة المبيعات (بالسعر الحالي): ${items.reduce((t, i) => t + soldOf(i) * priceOf(i), 0).toLocaleString('en')} د.ل<br>قيمة المخزون: ${items.reduce((t, i) => t + Math.max(0, qtyOf(i) - soldOf(i)) * priceOf(i), 0).toLocaleString('en')} د.ل</p><button class="mine" onclick="exportCsv()">⬇️ تنزيل الجرد (Excel)</button></div>` : '');
 }
 function zoom(id) { closeChat(); const i = find(id); $('cTit').textContent = i.name; $('bar').style.display = 'none'; $('msgs').innerHTML = pic(i.img).replace('<img ', '<img style="max-width:100%" '); $('chat').classList.add('open'); }
-async function openShop(id) { try { const d = await getDoc(doc(db, 'items', id)); if (!d.exists()) { alert('هذا المحل لم يعد موجوداً.'); return; } if (shopStop) shopStop(); shop = {id, ...d.data()}; shopData = [shop]; mineOnly = false; shopStop = onSnapshot(query(collection(db, 'items'), where('owner', '==', shop.owner)), s => { shopData = s.docs.map(x => ({id: x.id, ...x.data()})); draw(); }, fail); draw(); $('list').scrollIntoView(); } catch (err) { fail(err); } }
+async function openShop(id) { try { const d = await getDoc(doc(db, 'items', id)); if (!d.exists()) { alert('هذا المحل لم يعد موجوداً.'); return; } if (shopStop) shopStop(); shop = {id, ...d.data()}; shopData = [shop]; mineOnly = false; shopStop = onSnapshot(query(collection(db, 'items'), where('owner', '==', shop.owner)), s => { shopData = rowsOf(s); draw(); }, fail); draw(); $('list').scrollIntoView(); } catch (err) { fail(err); } }
 function closeShop() { if (shopStop) shopStop(); shopStop = null; if (tab === 'parts') tab = shop && shop.type !== 'parts' && cfg[shop.type] ? shop.type : 'shops'; shop = null; shopData = []; sq = ''; }
 function leaveShop() { const k = shop.type; history.replaceState(null, '', location.pathname); sw(cfg[k] && k !== 'parts' ? k : 'shops'); }
 function shareShop() { const url = location.origin + location.pathname + '#shop-' + shop.id; const text = `🏬 ${shop.name}\nشاهد بضاعتنا في رابش:\n${url}`; if (navigator.share) navigator.share({text}).catch(() => {}); else window.open(WA + '?text=' + encodeURIComponent(text)); }
@@ -505,7 +509,7 @@ function shrink(f) { return new Promise((ok, no) => { const img = new Image(); i
 async function upImg(e) { const f = e.target.files[0]; if (!f) return; imgB64 = await shrink(f); $('prev').src = imgB64; $('prev').style.display = 'block'; }
 async function save(e) { e.preventDefault(); if (!me) { alert('انتظر حتى يتم الاتصال.'); return; } const ph = $('iPh').value.trim(); if (!/^09[1-5]\d{7}$/.test(ph)) { alert('أدخل رقماً ليبياً صحيحاً من 10 أرقام.'); return; } const price = priced.includes(tab) ? $('iPrice').value.trim() : ''; const war = priced.includes(tab) ? $('iWar').value.trim() : ''; const qty = tab === 'parts' ? `📦 ${parseInt($('iQty').value) || 1} - ` : ''; const loc = (qty + (price ? `💰 ${price} د.ل - ` : '') + (war ? `🛡️ ضمان ${war} - ` : '') + $('iLoc').value.trim()).slice(0, 500); const btn = e.target.querySelector('.sub'); btn.disabled = true; try { await sync(addDoc(collection(db, 'items'), { owner: me, type: tab, name: $('iName').value.trim().slice(0, 100), cat: [...$('iCat').selectedOptions].map(o => o.value).join('، ') || 'عام', city: $('iCity').value, loc, ph, map: tab === 'requests' ? '' : $('iMap').value.trim(), img: imgB64, vip: false, at: serverTimestamp() })); closeM(); } catch (err) { fail(err); } btn.disabled = false; }
 let dead = false;
-const media = v => String(v || '').startsWith('data:audio/') ? `<audio controls src="${esc(v)}"></audio>` : pic(v);
+const media = v => /^data:audio\/[a-z0-9-]+;base64,[A-Za-z0-9+\/=]+$/.test(v) ? `<audio controls src="${esc(v)}"></audio>` : pic(v);
 const clock = t => t?.toDate ? t.toDate().toLocaleTimeString('ar-LY', {hour: '2-digit', minute: '2-digit'}) : '';
 let rec = null, recKeep = false;
 async function record() {
@@ -533,7 +537,7 @@ function delMsg(id) { if (chat && confirm('حذف رسالتك؟')) deleteDoc(do
 function stopRec(keep) { if (rec && rec.state !== 'inactive') { recKeep = keep; rec.stop(); } }
 function listen(c, sent) {
   if (stop) stop(); dead = false;
-  stop = onSnapshot(query(collection(db, 'chats', c.id, 'messages'), orderBy('at')), s => { $('msgs').innerHTML = s.docs.map(d => { const m = d.data(); return `<div class="msg ${m.from === me ? 'me' : ''}">${media(m.img)}${esc(m.text)}<small>${clock(m.at)}${m.from === me ? ` <b onclick="delMsg('${d.id}')">🗑️</b>` : ''}</small></div>`; }).join(''); $('msgs').scrollTop = 1e9; }, e => { dead = true; if (sent || e.code !== 'permission-denied') fail(e); });
+  stop = onSnapshot(query(collection(db, 'chats', c.id, 'messages'), orderBy('at')), s => { $('msgs').innerHTML = s.docs.map(d => { const m = d.data(); return `<div class="msg ${m.from === me ? 'me' : ''}">${media(m.img)}${esc(m.text)}<small>${clock(m.at)}${m.from === me && okId(d.id) ? ` <b onclick="delMsg('${d.id}')">🗑️</b>` : ''}</small></div>`; }).join(''); $('msgs').scrollTop = 1e9; }, e => { dead = true; if (sent || e.code !== 'permission-denied') fail(e); });
 }
 function openChat(c) { closeChat(); chat = c; $('cTit').textContent = c.name; $('bar').style.display = 'flex'; $('msgs').innerHTML = ''; $('chat').classList.add('open'); listen(c); }
 function closeChat() { stopRec(false); if (stop) stop(); stop = null; chat = null; $('chat').classList.remove('open'); }
