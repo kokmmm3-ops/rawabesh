@@ -90,7 +90,7 @@ label input,label select{display:block;width:100%;margin-top:5px}
 #chat .row{display:flex;gap:12px;align-items:center;background:0;padding:8px 4px;margin:0}
 .av{width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#0084ff,#a033ff);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex:none}
 .row span{flex:1;min-width:0;text-align:right}.row small{display:block;color:var(--m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
-.stories{display:flex;gap:12px;overflow-x:auto;margin-bottom:12px}
+.stories{display:flex;gap:12px;overflow-x:auto;margin-bottom:12px;padding:8px 6px}
 .story{background:0;border:0;width:76px;flex:none;font-size:.72rem;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .story i{display:flex;width:68px;height:68px;margin:0 auto 4px;border-radius:50%;border:3px solid #f59e0b;background:#fffbeb center/cover;align-items:center;justify-content:center;font-style:normal;font-size:1.6rem}
 #vipM .mbody input,#vipM .mbody select{display:block;width:100%;margin-top:5px}#qr{display:flex;justify-content:center;margin:8px}
@@ -238,7 +238,7 @@ const cfg = {
   parts: ['أضف بضاعة', 'إضافة بضاعة للمحل', 'اسم القطعة', 'الوصف (الموديل، الحالة)']
 };
 const shopTypes = ['shops', 'scrap', 'workshops', 'trucks'];
-const find = id => shopData.find(x => x.id === id) || data.find(x => x.id === id);
+const find = id => shopData.find(x => x.id === id) || data.find(x => x.id === id) || allParts?.find(x => x.id === id);
 let role = '';
 try { role = localStorage.getItem('role') || ''; } catch (e) {}
 const askRole = () => $('role').classList.add('open');
@@ -373,6 +373,15 @@ function load() {
   });
 }
 function more() { pageN += 20; draw(); }
+let allParts = null, partsOn = false;
+function partsFound(q, city) {
+  if (!partsOn) { partsOn = true; onSnapshot(query(collection(db, 'items'), where('type', '==', 'parts'), limit(500)), x => { allParts = rowsOf(x); draw(); }, e => { partsOn = false; console.error(e); }); }
+  if (!allParts) return '<div class="empty">⏳ أبحث في بضاعة المحلات...</div>';
+  const found = allParts.filter(i => !i.sold && (city === 'الكل' || i.city === city) && q.split(/\s+/).every(w => norm(i.name + ' ' + (i.vin || '') + ' ' + i.loc).includes(w))).slice(0, 30);
+  if (!found.length) return '';
+  return '<h3 style="margin:8px 0">🔩 قطع في المحلات</h3>' + found.map(i => { const shopId = i.shop || data.find(x => x.owner === i.owner && shopTypes.includes(x.type))?.id; return `<div class="card">${pic(i.img)}<h3>${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span>${priceOf(i) ? `<span class="tag">${priceOf(i)} د.ل</span>` : ''}<br>${esc((i.vin || '') + ' ' + descOf(i))}</p><div class="cacts">${shopId ? `<button class="abtn chatbtn" onclick="openShop('${esc(shopId)}')">🏬 صفحة المحل</button>` : ''}<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a><button class="abtn" onclick="report('${i.id}')">🚩 إبلاغ</button></div></div>`; }).join('');
+}
+function report(id) { const i = find(id); if (i) window.open(WA + SUPPORT + '?text=' + encodeURIComponent(`بلاغ عن إعلان في رابش\nالاسم: ${i.name}\nالهاتف: ${i.ph}\nالمعرّف: ${id}\nالسبب: `)); }
 function draw() {
   load();
   const q = norm($('q').value.trim()), city = $('city').value;
@@ -387,7 +396,7 @@ function draw() {
   const head = shop ? (owned && auth.currentUser?.isAnonymous ? `<button class="mine" onclick="account()">🔐 احمِ محلك: سجّل ببريدك</button>` : '') + `<div class="banner"><div><h3>🏬 ${esc(shop.name)}</h3><p>${owned ? 'هذه صفحة محلك، أضف بضاعتك بالزر الأخضر' : 'كل بضاعة المحل'}</p></div><button onclick="shareShop()">📤 رابط المحل</button></div><button class="mine" onclick="leaveShop()">↩️ رجوع</button>` : '';
   if (shop) { $('list').innerHTML = head + shopView(owned); filterShop(sq); return; }
   const moreBtn = !mineOnly && subKey === tab + '|' + pageN && tabData.length >= pageN ? '<button class="mine" onclick="more()">⬇️ عرض المزيد</button>' : '';
-  $('list').innerHTML = head + (rows.map(i => `<div class="card ${i.vip ? 'vip' : ''}">${pic(i.img)}<h3>${i.vip ? '⭐ ' : ''}${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span><span class="tag">${esc(i.cat)}</span>${i.sold ? '<span class="tag">✅ تم البيع</span>' : ''}<br>${esc(i.loc)}</p><div class="cacts">${!shop && shopTypes.includes(i.type) ? `<button class="abtn chatbtn" onclick="openShop('${i.id}')">🏬 صفحة المحل</button>` : ''}${i.owner === me && priced.includes(i.type) ? `<button class="abtn" onclick="sold('${i.id}')">${i.sold ? '↩️ متوفر من جديد' : '✅ تم البيع'}</button>` : ''}${i.owner !== me && !i.sold ? `<button class="abtn chatbtn" onclick="startChat('${i.id}')">💬 مراسلة وصور</button>` : ''}${i.sold ? '' : `<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a>`}<button class="abtn" onclick="share('${i.id}')">📤 مشاركة</button>${/^https:\/\//.test(i.map) ? `<a class="abtn" target="_blank" rel="noopener" href="${esc(i.map)}">📍 الخريطة</a>` : ''}${adm ? `<button class="abtn" onclick="vip('${i.id}')">${(shopTypes.includes(i.type) ? vips.some(v => v.id === i.id) : i.vip) ? '✖️ إلغاء VIP' : '⭐ تمييز'}</button>` : ''}${adm || i.owner === me ? `<button class="abtn del" onclick="del('${i.id}')">حذف</button>` : ''}</div></div>`).join('') || `<div class="empty">${mineOnly ? 'ليس لديك إعلانات بعد.' : 'لا توجد نتائج في هذا القسم حالياً، كن أول من يضيف.'}${q && !mineOnly ? '<button class="sub" style="margin-top:12px" onclick="askPart()">📣 لم تجدها؟ اطلبها ليصل الجميع</button>' : ''}</div>`) + moreBtn;
+  $('list').innerHTML = head + (rows.map(i => `<div class="card ${i.vip ? 'vip' : ''}">${pic(i.img)}<h3>${i.vip ? '⭐ ' : ''}${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span><span class="tag">${esc(i.cat)}</span>${i.sold ? '<span class="tag">✅ تم البيع</span>' : ''}<br>${esc(i.loc)}</p><div class="cacts">${!shop && shopTypes.includes(i.type) ? `<button class="abtn chatbtn" onclick="openShop('${i.id}')">🏬 صفحة المحل</button>` : ''}${i.owner === me && priced.includes(i.type) ? `<button class="abtn" onclick="sold('${i.id}')">${i.sold ? '↩️ متوفر من جديد' : '✅ تم البيع'}</button>` : ''}${i.owner !== me && !i.sold ? `<button class="abtn chatbtn" onclick="startChat('${i.id}')">💬 مراسلة وصور</button>` : ''}${i.sold ? '' : `<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a>`}<button class="abtn" onclick="share('${i.id}')">📤 مشاركة</button>${i.owner !== me ? `<button class="abtn" onclick="report('${i.id}')">🚩 إبلاغ</button>` : ''}${/^https:\/\//.test(i.map) ? `<a class="abtn" target="_blank" rel="noopener" href="${esc(i.map)}">📍 الخريطة</a>` : ''}${adm ? `<button class="abtn" onclick="vip('${i.id}')">${(shopTypes.includes(i.type) ? vips.some(v => v.id === i.id) : i.vip) ? '✖️ إلغاء VIP' : '⭐ تمييز'}</button>` : ''}${adm || i.owner === me ? `<button class="abtn del" onclick="del('${i.id}')">حذف</button>` : ''}</div></div>`).join('') || `<div class="empty">${mineOnly ? 'ليس لديك إعلانات بعد.' : 'لا توجد نتائج في هذا القسم حالياً، كن أول من يضيف.'}${q && !mineOnly ? '<button class="sub" style="margin-top:12px" onclick="askPart()">📣 لم تجدها؟ اطلبها ليصل الجميع</button>' : ''}</div>`) + moreBtn + (q && !mineOnly ? partsFound(q, city) : '');
   if (loading && !mineOnly && !rows.length) $('list').innerHTML = '<div class="empty">⏳ جاري التحميل...</div>';
 }
 function shopView(owned) {
@@ -549,7 +558,7 @@ $('msgs').addEventListener('click', e => { if (e.target.tagName !== 'IMG') retur
 const vv = window.visualViewport;
 if (vv) { const fit = () => { const c = $('chat').style; c.top = vv.offsetTop + 'px'; c.height = vv.height + 'px'; c.bottom = 'auto'; $('msgs').scrollTop = 1e9; }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
 bellUI();
-Object.assign(window, {more, askPart, theme, editShop, closeShopEdit, saveShop, exportCsv, askNotify, openVip, closeVip, pickReceipt, copyTxt, saveQr, sendVip, setRank, dropVip, bigImg, delMsg, filterShop, editItem, record, stopRec, account, closeAcc, register, login, forgot, addRow, saveRows, closeBulk, sell, unsell, draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, askRole, setRole, zoom, toggleAdm, vip, del, showMine, share, openShop, leaveShop, shareShop, sold});
+Object.assign(window, {report, more, askPart, theme, editShop, closeShopEdit, saveShop, exportCsv, askNotify, openVip, closeVip, pickReceipt, copyTxt, saveQr, sendVip, setRank, dropVip, bigImg, delMsg, filterShop, editItem, record, stopRec, account, closeAcc, register, login, forgot, addRow, saveRows, closeBulk, sell, unsell, draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, askRole, setRole, zoom, toggleAdm, vip, del, showMine, share, openShop, leaveShop, shareShop, sold});
 draw();
 if (!role) askRole();
 auth.authStateReady().then(() => auth.currentUser ? {user: auth.currentUser} : signInAnonymously(auth)).then(async r => {
