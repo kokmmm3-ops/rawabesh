@@ -29,7 +29,10 @@ h1{font-size:1rem;line-height:1.35}
 .sbox{background:var(--c);padding:12px;border-radius:16px;margin-bottom:16px}
 .srow{margin-bottom:10px}
 input,select{padding:10px 12px;border:1px solid var(--b);border-radius:12px;font-size:.9rem;background:#f8fafc;color:var(--t)}
+select[multiple]{min-height:92px;padding:6px}
 .srow input{flex:1;min-width:0}
+.img-pick-row{display:flex;gap:8px;margin-bottom:12px}
+.img-pick-row label{flex:1;margin-bottom:0}
 .chips{overflow-x:auto;padding-bottom:2px}
 .chip{background:var(--bg);border:0;padding:6px 14px;border-radius:20px;white-space:nowrap;font-size:.82rem;font-weight:600}
 .chip.active{background:var(--pd);color:#fff}
@@ -102,12 +105,13 @@ body.dark input,body.dark select{background:#0f1a2c;color:var(--t)}body.dark .ca
 body.dark #txt{-webkit-text-fill-color:#e5e7eb;color:#e5e7eb;background:#0f1a2c}body.dark #chat .msg{background:#263248}body.dark #chat .msg.me{background:#0084ff}
 @keyframes up{from{opacity:0;transform:translateY(10px)}}.card{animation:up .3s ease}button:active,.abtn:active{transform:scale(.96)}
 .story i{box-shadow:0 0 0 3px #ec489955,0 4px 12px #f59e0b66}
+@media (max-width:640px){input,select{font-size:16px}}
 </style>
 </head>
 <body>
 <div id="toast" onclick="this.style.display='none'"></div>
 <header>
-<h1><img src="icon-192.png" alt="" style="width:34px;height:34px;border-radius:8px;vertical-align:middle;margin-left:6px">قطع غيار سيارات وشاحنات جديدة مستعملة أوتو كار</h1>
+<h1><img src="icon-192.png" alt="شعار أوتو كار" style="width:34px;height:34px;border-radius:8px;vertical-align:middle;margin-left:6px">قطع غيار سيارات وشاحنات جديدة مستعملة أوتو كار</h1>
 
 <div class="acts">
 <button class="pill" onclick="install()" id="insBtn">📲 تثبيت</button>
@@ -149,22 +153,24 @@ body.dark #txt{-webkit-text-fill-color:#e5e7eb;color:#e5e7eb;background:#0f1a2c}
 <div class="mhead"><h2 id="mTit"></h2><button class="cls" onclick="closeM()">&times;</button></div>
 <form id="frm" onsubmit="save(event)">
 <label><span id="nLbl"></span><input id="iName" required></label>
-<label>التصنيف / النوع<select id="iCat"></select></label>
+<label>التصنيف / النوع (يمكنك اختيار أكثر من تصنيف)<select id="iCat"></select></label>
 <label>المنطقة<select id="iCity"></select></label>
+<div class="img-pick-row">
 <label>صورة (اختياري)<input type="file" id="iPho" accept="image/*" onchange="upImg(event)"></label>
-<label>أو التقط بالكاميرا<input type="file" accept="image/*" capture="environment" onchange="upImg(event)"></label>
-<img id="prev" alt="">
+<label>التقط بالكاميرا<input type="file" accept="image/*" capture="environment" onchange="upImg(event)"></label>
+</div>
+<img id="prev" alt="معاينة الصورة">
 <label><span id="lLbl"></span><input id="iLoc" required></label>
 <label id="qGrp">الكمية<input type="number" id="iQty" min="1" inputmode="numeric" value="1"></label>
-<label id="pGrp">السعر بالدينار (اختياري)<input type="number" id="iPrice" min="0" inputmode="numeric"></label>
+<label id="pGrp">السعر بالدينار الليبي (اختياري)<input type="number" id="iPrice" min="0" inputmode="numeric"></label>
 <label id="wGrp">الضمان (اختياري)<input id="iWar" maxlength="30" placeholder="مثال: 3 أيام"></label>
 <label>الهاتف<input type="tel" id="iPh" maxlength="10" required placeholder="091XXXXXXX"></label>
-<label id="mGrp">رابط الخريطة (اختياري)<input type="url" id="iMap"></label>
+<label id="mGrp">رابط الخريطة (اختياري - يبدأ بـ https://)<input type="url" id="iMap" placeholder="https://maps.google.com/..."></label>
 <button class="sub">حفظ ونشر</button>
 </form>
 </div>
 </div>
-<div id="view" class="modal"><img id="vImg" alt=""><div class="acts"><a id="vSave" download="rawabesh.jpg">⬇️ حفظ الصورة</a><button onclick="document.getElementById('view').classList.remove('open')">✕ إغلاق</button></div></div>
+<div id="view" class="modal"><img id="vImg" alt="عرض الصورة"><div class="acts"><a id="vSave" download="rawabesh.jpg">⬇️ حفظ الصورة</a><button onclick="document.getElementById('view').classList.remove('open')">✕ إغلاق</button></div></div>
 <div id="acc" class="modal"><div class="mbody">
 <div class="mhead"><h3>حساب صاحب المحل</h3><button class="cls" onclick="closeAcc()">&times;</button></div>
 <label>البريد الإلكتروني<input type="email" id="aMail" autocomplete="email" dir="ltr"></label>
@@ -174,7 +180,7 @@ body.dark #txt{-webkit-text-fill-color:#e5e7eb;color:#e5e7eb;background:#0f1a2c}
 <button class="mine" style="margin:8px 0 0" onclick="forgot()">نسيت كلمة السر</button>
 </div></div>
 <div id="vipM" class="modal"><div class="mbody"><div class="mhead"><h3>⭐ باقة VIP</h3><button class="cls" onclick="closeVip()">&times;</button></div><div id="vipBody"></div></div></div>
-<div id="se" class="modal"><div class="mbody"><div class="mhead"><h3>تعديل المحل</h3><button class="cls" onclick="closeShopEdit()">&times;</button></div><label>اسم المحل<input id="sName" maxlength="100"></label><label>العنوان والتخصص<input id="sLoc" maxlength="500"></label><label>الهاتف<input id="sPh" type="tel" maxlength="10"></label><label>المنطقة<select id="sCity"></select></label><label>التصنيف<select id="sCat" multiple></select></label><label>رابط الخريطة<input id="sMap" type="url"></label><label>صورة جديدة (اختياري)<input type="file" accept="image/*" id="sImg"></label><button class="sub" id="sSave" onclick="saveShop()">حفظ</button></div></div>
+<div id="se" class="modal"><div class="mbody"><div class="mhead"><h3>تعديل المحل</h3><button class="cls" onclick="closeShopEdit()">&times;</button></div><label>اسم المحل<input id="sName" maxlength="100"></label><label>العنوان والتخصص<input id="sLoc" maxlength="500"></label><label>الهاتف<input id="sPh" type="tel" maxlength="10"></label><label>المنطقة<select id="sCity"></select></label><label>التصنيف (يمكنك اختيار أكثر من تصنيف)<select id="sCat" multiple></select></label><label>رابط الخريطة (يبدأ بـ https://)<input id="sMap" type="url" placeholder="https://maps.google.com/..."></label><label>صورة جديدة (اختياري)<input type="file" accept="image/*" id="sImg"></label><button class="sub" id="sSave" onclick="saveShop()">حفظ</button></div></div>
 <div id="role" class="modal"><div class="mbody">
 <h2>أهلاً بك في أوتو كار</h2><p>كيف تريد الدخول؟</p>
 <button class="sub" onclick="setRole('customer')">👤 زبون / عميل</button>
@@ -189,7 +195,7 @@ body.dark #txt{-webkit-text-fill-color:#e5e7eb;color:#e5e7eb;background:#0f1a2c}
 <div id="chat" class="modal"><div class="mbody">
 <div class="mhead"><button class="cls" onclick="closeChat()">➜</button><h3 id="cTit"></h3></div>
 <div id="msgs"></div>
-<div class="bar" id="bar"><label title="الكاميرا">📷<input type="file" accept="image/*" capture="environment" onchange="sendImg(event)"></label><label title="الاستوديو">🖼️<input type="file" accept="image/*" onchange="sendImg(event)"></label><button id="mic" onclick="record()">🎤</button><button id="cancel" onclick="stopRec(false)">🗑️</button><input id="txt" placeholder="اكتب رسالة..." maxlength="1000"><button onclick="sendText()">➤</button></div>
+<div class="bar" id="bar"><label title="الكاميرا">📷<input type="file" accept="image/*" capture="environment" onchange="sendImg(event)"></label><label title="الاستوديو">🖼️<input type="file" accept="image/*" onchange="sendImg(event)"></label><button id="mic" title="تسجيل صوتي" onclick="record()">🎤</button><button id="cancel" title="إلغاء التسجيل" onclick="stopRec(false)">🗑️</button><input id="txt" placeholder="اكتب رسالة..." maxlength="1000"><button title="إرسال" onclick="sendText()">➤</button></div>
 </div></div>
 <script>
 let ev = null;
@@ -302,7 +308,7 @@ function closeVip() { if (vipStop) vipStop(); vipStop = null; $('vipM').classLis
 function openVip() {
   if (!me) return;
   closeVip(); $('vipM').classList.add('open');
-  if (adm) return adminVip();
+  if (isAdmin && adm) return adminVip();
   const mine = data.filter(i => i.owner === me && shopTypes.includes(i.type));
   if (!mine.length) { $('vipBody').innerHTML = '<div class="empty">أضف محلك أولاً ثم اشترك.</div>'; return; }
   const row = (t, v) => v ? `<p style="margin:6px 0">${t}: <b dir="ltr">${esc(v)}</b> <button class="chip" onclick="copyTxt('${esc(v)}')">نسخ</button></p>` : '';
@@ -315,10 +321,14 @@ async function pickReceipt(e) { const f = e.target.files[0]; if (f) { receipt = 
 function copyTxt(t) { navigator.clipboard.writeText(t).then(() => alert('تم النسخ')).catch(() => prompt('انسخ:', t)); }
 function saveQr() { const c = $('qr').querySelector('canvas'); if (!c) return; const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'qr.png'; a.click(); }
 async function sendVip() {
-  const amount = num($('vAmt').value), ref = $('vRef').value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s/g, '').toUpperCase(), id = $('vShop').value;
+  const amount = num($('vAmt').value);
+  const ref = $('vRef').value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s/g, '').toUpperCase();
+  const id = $('vShop').value;
+  const shopItem = find(id);
+  if (!shopItem) { alert('تعذر العثور على بيانات المحل، أعد فتح الصفحة وحاول مجدداً.'); return; }
   if (amount < 10 || !/^[A-Z0-9-]{4,40}$/.test(ref) || !receipt) { alert('أدخل مبلغاً من 10 فأكثر، ورقم العملية (أرقام أو حروف إنجليزية)، وصورة الإيصال.'); return; }
   if (!navigator.onLine) { alert('تحتاج إلى الإنترنت لإرسال الطلب.'); return; }
-  try { await setDoc(doc(db, 'vipRequests', ref), {owner: me, shop: id, name: find(id).name, amount, receipt, status: 'pending', at: serverTimestamp()}); closeVip(); alert('وصل طلبك، وهو قيد المراجعة.'); }
+  try { await setDoc(doc(db, 'vipRequests', ref), {owner: me, shop: id, name: shopItem.name, amount, receipt, status: 'pending', at: serverTimestamp()}); closeVip(); alert('وصل طلبك، وهو قيد المراجعة.'); }
   catch (e) { if (e.code === 'permission-denied') alert('رفض الطلب: قد يكون رقم العملية مستخدماً من قبل.'); else fail(e); }
 }
 function adminVip() {
@@ -388,6 +398,7 @@ function partsFound(q, city) {
 function report(id) { const i = find(id); if (i) window.open(WA + SUPPORT + '?text=' + encodeURIComponent(`بلاغ عن إعلان في أوتو كار\nالاسم: ${i.name}\nالهاتف: ${i.ph}\nالمعرّف: ${id}\nالسبب: `)); }
 function draw() {
   load();
+  const isAdm = isAdmin && adm;
   const q = norm($('q').value.trim()), city = $('city').value;
   $('mineBtn').classList.toggle('on', mineOnly);
   $('mineBtn').textContent = mineOnly ? '↩️ الرجوع لكل الإعلانات' : '📋 إعلاناتي';
@@ -400,13 +411,13 @@ function draw() {
   const head = shop ? (owned && auth.currentUser?.isAnonymous ? `<button class="mine" onclick="account()">🔐 احمِ محلك: سجّل ببريدك</button>` : '') + `<div class="banner"><div><h3>🏬 ${esc(shop.name)}</h3><p>${owned ? 'هذه صفحة محلك، أضف بضاعتك بالزر الأخضر' : 'كل بضاعة المحل'}</p></div><button onclick="shareShop()">📤 رابط المحل</button></div><button class="mine" onclick="leaveShop()">↩️ رجوع</button>` : '';
   if (shop) { $('list').innerHTML = head + shopView(owned); filterShop(sq); return; }
   const moreBtn = !mineOnly && subKey === tab + '|' + pageN && tabData.length >= pageN ? '<button class="mine" onclick="more()">⬇️ عرض المزيد</button>' : '';
-  $('list').innerHTML = head + (rows.map(i => `<div class="card ${i.vip ? 'vip' : ''}">${pic(i.img)}<h3>${i.vip ? '⭐ ' : ''}${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span><span class="tag">${esc(i.cat)}</span>${i.sold ? '<span class="tag">✅ تم البيع</span>' : ''}<br>${esc(i.loc)}</p><div class="cacts">${!shop && shopTypes.includes(i.type) ? `<button class="abtn chatbtn" onclick="openShop('${i.id}')">🏬 صفحة المحل</button>` : ''}${i.owner === me && priced.includes(i.type) ? `<button class="abtn" onclick="sold('${i.id}')">${i.sold ? '↩️ متوفر من جديد' : '✅ تم البيع'}</button>` : ''}${i.owner !== me && !i.sold ? `<button class="abtn chatbtn" onclick="startChat('${i.id}')">💬 مراسلة وصور</button>` : ''}${i.sold ? '' : `<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a>`}<button class="abtn" onclick="share('${i.id}')">📤 مشاركة</button>${i.owner !== me ? `<button class="abtn" onclick="report('${i.id}')">🚩 إبلاغ</button>` : ''}${/^https:\/\//.test(i.map) ? `<a class="abtn" target="_blank" rel="noopener" href="${esc(i.map)}">📍 الخريطة</a>` : ''}${adm ? `<button class="abtn" onclick="vip('${i.id}')">${(shopTypes.includes(i.type) ? vips.some(v => v.id === i.id) : i.vip) ? '✖️ إلغاء VIP' : '⭐ تمييز'}</button>` : ''}${adm || i.owner === me ? `<button class="abtn del" onclick="del('${i.id}')">حذف</button>` : ''}</div></div>`).join('') || `<div class="empty">${mineOnly ? 'ليس لديك إعلانات بعد.' : 'لا توجد نتائج في هذا القسم حالياً، كن أول من يضيف.'}${q && !mineOnly ? '<button class="sub" style="margin-top:12px" onclick="askPart()">📣 لم تجدها؟ اطلبها ليصل الجميع</button>' : ''}</div>`) + moreBtn + (q && !mineOnly ? partsFound(q, city) : '');
+  $('list').innerHTML = head + (rows.map(i => `<div class="card ${i.vip ? 'vip' : ''}">${pic(i.img)}<h3>${i.vip ? '⭐ ' : ''}${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span><span class="tag">${esc(i.cat)}</span>${i.sold ? '<span class="tag">✅ تم البيع</span>' : ''}<br>${esc(i.loc)}</p><div class="cacts">${!shop && shopTypes.includes(i.type) ? `<button class="abtn chatbtn" onclick="openShop('${i.id}')">🏬 صفحة المحل</button>` : ''}${i.owner === me && priced.includes(i.type) ? `<button class="abtn" onclick="sold('${i.id}')">${i.sold ? '↩️ متوفر من جديد' : '✅ تم البيع'}</button>` : ''}${i.owner !== me && !i.sold ? `<button class="abtn chatbtn" onclick="startChat('${i.id}')">💬 مراسلة وصور</button>` : ''}${i.sold ? '' : `<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a>`}<button class="abtn" onclick="share('${i.id}')">📤 مشاركة</button>${i.owner !== me ? `<button class="abtn" onclick="report('${i.id}')">🚩 إبلاغ</button>` : ''}${/^https:\/\//.test(i.map) ? `<a class="abtn" target="_blank" rel="noopener" href="${esc(i.map)}">📍 الخريطة</a>` : ''}${isAdm ? `<button class="abtn" onclick="vip('${i.id}')">${(shopTypes.includes(i.type) ? vips.some(v => v.id === i.id) : i.vip) ? '✖️ إلغاء VIP' : '⭐ تمييز'}</button>` : ''}${isAdm || i.owner === me ? `<button class="abtn del" onclick="del('${i.id}')">حذف</button>` : ''}</div></div>`).join('') || `<div class="empty">${mineOnly ? 'ليس لديك إعلانات بعد.' : 'لا توجد نتائج في هذا القسم حالياً، كن أول من يضيف.'}${q && !mineOnly ? '<button class="sub" style="margin-top:12px" onclick="askPart()">📣 لم تجدها؟ اطلبها ليصل الجميع</button>' : ''}</div>`) + moreBtn + (q && !mineOnly ? partsFound(q, city) : '');
   if (loading && !mineOnly && !rows.length) $('list').innerHTML = '<div class="empty">⏳ جاري التحميل...</div>';
 }
 function shopView(owned) {
   const info = shopData.find(x => x.id === shop.id) || shop;
   const contact = (owned ? `<button class="mine" onclick="editShop()">✏️ تعديل بيانات المحل</button>` : '') + `<div class="card">${pic(info.img)}<h3>${esc(info.name)}</h3><p><span class="tag">${esc(info.city)}</span><span class="tag">${esc(info.cat)}</span><br>${esc(info.loc)}</p><div class="cacts">${owned ? '' : `<button class="abtn chatbtn" onclick="startChat('${info.id}')">💬 مراسلة</button>`}<a class="abtn call" href="tel:${esc(info.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(info.ph).slice(1))}">واتساب</a>${/^https:\/\//.test(info.map) ? `<a class="abtn" target="_blank" rel="noopener" href="${esc(info.map)}">📍 الخريطة</a>` : ''}</div></div>`;
-  const items = goods(), mine = owned || adm;
+  const items = goods(), mine = owned || (isAdmin && adm);
   if (!items.length) return contact + '<div class="empty">لا توجد بضاعة بعد.</div>';
   let total = 0;
   const body = items.map((i, n) => {
@@ -482,10 +493,12 @@ function editShop() { const i = find(shop.id); $('sName').value = i.name; $('sLo
 function closeShopEdit() { $('se').classList.remove('open'); }
 async function saveShop() {
   const name = $('sName').value.trim(), loc = $('sLoc').value.trim(), f = $('sImg').files[0];
+  const mapUrl = $('sMap').value.trim();
   if (!name || !loc) { alert('اكتب الاسم والعنوان.'); return; }
+  if (mapUrl && !/^https:\/\//i.test(mapUrl)) { alert('رابط الخريطة يجب أن يبدأ بـ https://'); return; }
   $('sSave').disabled = true;
   try { const ph = $('sPh').value.trim(); if (!/^09[1-5]\d{7}$/.test(ph)) { alert('رقم الهاتف غير صحيح.'); $('sSave').disabled = false; return; }
-    const change = {name, loc, ph, city: $('sCity').value, cat: [...$('sCat').selectedOptions].map(o => o.value).join('، ') || 'عام', map: $('sMap').value.trim(), ed: Date.now()}; if (f) change.img = await shrink(f); await sync(updateDoc(doc(db, 'items', shop.id), change)); Object.assign(shop, {name, ph: change.ph, city: change.city}); closeShopEdit(); draw(); } catch (e) { fail(e); }
+    const change = {name, loc, ph, city: $('sCity').value, cat: [...$('sCat').selectedOptions].map(o => o.value).join('، ') || 'عام', map: mapUrl, ed: Date.now()}; if (f) change.img = await shrink(f); await sync(updateDoc(doc(db, 'items', shop.id), change)); Object.assign(shop, {name, ph: change.ph, city: change.city}); closeShopEdit(); draw(); } catch (e) { fail(e); }
   $('sSave').disabled = false;
 }
 function exportCsv() {
@@ -507,7 +520,25 @@ function openM(k) { if (shop && !k) { openBulk(); return; } if (k) sw(k); if (!s
 function closeM() { $('mod').classList.remove('open'); }
 function shrink(f) { return new Promise((ok, no) => { const img = new Image(); img.onload = () => { let w = Math.min(800, img.width), out; do { const cv = document.createElement('canvas'); cv.width = w; cv.height = img.height * w / img.width; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); out = cv.toDataURL('image/jpeg', 0.6); w *= 0.8; } while (out.length > 390000); URL.revokeObjectURL(img.src); ok(out); }; img.onerror = no; img.src = URL.createObjectURL(f); }); }
 async function upImg(e) { const f = e.target.files[0]; if (!f) return; imgB64 = await shrink(f); $('prev').src = imgB64; $('prev').style.display = 'block'; }
-async function save(e) { e.preventDefault(); if (!me) { alert('انتظر حتى يتم الاتصال.'); return; } const ph = $('iPh').value.trim(); if (!/^09[1-5]\d{7}$/.test(ph)) { alert('أدخل رقماً ليبياً صحيحاً من 10 أرقام.'); return; } const price = priced.includes(tab) ? $('iPrice').value.trim() : ''; const war = priced.includes(tab) ? $('iWar').value.trim() : ''; const qty = tab === 'parts' ? `📦 ${parseInt($('iQty').value) || 1} - ` : ''; const loc = (qty + (price ? `💰 ${price} د.ل - ` : '') + (war ? `🛡️ ضمان ${war} - ` : '') + $('iLoc').value.trim()).slice(0, 500); const btn = e.target.querySelector('.sub'); btn.disabled = true; try { await sync(addDoc(collection(db, 'items'), { owner: me, type: tab, name: $('iName').value.trim().slice(0, 100), cat: [...$('iCat').selectedOptions].map(o => o.value).join('، ') || 'عام', city: $('iCity').value, loc, ph, map: tab === 'requests' ? '' : $('iMap').value.trim(), img: imgB64, vip: false, at: serverTimestamp() })); closeM(); } catch (err) { fail(err); } btn.disabled = false; }
+async function save(e) {
+  e.preventDefault();
+  if (!me) { alert('انتظر حتى يتم الاتصال.'); return; }
+  const ph = $('iPh').value.trim();
+  if (!/^09[1-5]\d{7}$/.test(ph)) { alert('أدخل رقماً ليبياً صحيحاً من 10 أرقام.'); return; }
+  const mapUrl = $('iMap').value.trim();
+  if (tab !== 'requests' && mapUrl && !/^https:\/\//i.test(mapUrl)) { alert('رابط الخريطة يجب أن يبدأ بـ https://'); return; }
+  const price = priced.includes(tab) ? $('iPrice').value.trim() : '';
+  const war = priced.includes(tab) ? $('iWar').value.trim() : '';
+  const qty = tab === 'parts' ? `📦 ${parseInt($('iQty').value) || 1} - ` : '';
+  const loc = (qty + (price ? `💰 ${price} د.ل - ` : '') + (war ? `🛡️ ضمان ${war} - ` : '') + $('iLoc').value.trim()).slice(0, 500);
+  const btn = e.target.querySelector('.sub');
+  btn.disabled = true;
+  try {
+    await sync(addDoc(collection(db, 'items'), { owner: me, type: tab, name: $('iName').value.trim().slice(0, 100), cat: [...$('iCat').selectedOptions].map(o => o.value).join('، ') || 'عام', city: $('iCity').value, loc, ph, map: tab === 'requests' ? '' : mapUrl, img: imgB64, vip: false, at: serverTimestamp() }));
+    closeM();
+  } catch (err) { fail(err); }
+  btn.disabled = false;
+}
 let dead = false;
 const media = v => /^data:audio\/[a-z0-9-]+;base64,[A-Za-z0-9+\/=]+$/.test(v) ? `<audio controls src="${esc(v)}"></audio>` : pic(v);
 const clock = t => t?.toDate ? t.toDate().toLocaleTimeString('ar-LY', {hour: '2-digit', minute: '2-digit'}) : '';
@@ -572,7 +603,7 @@ auth.authStateReady().then(() => auth.currentUser ? {user: auth.currentUser} : s
   onSnapshot(query(collection(db, 'items'), orderBy('at', 'desc'), limit(5)), x => x.docChanges?.().forEach(ch => { const i = ch.doc.data(); if (ch.type === 'added' && i.type === 'requests' && i.owner !== me && fresh(i.at)) notify('طلب قطعة جديد', i.name + ' - ' + i.city); }), fail);
   draw();
   onSnapshot(query(collection(db, 'chats'), where('members', 'array-contains', me)), s => { s.docChanges?.().forEach(ch => { const c = ch.doc.data(), id = ch.doc.id; if (ch.type !== 'removed' && !ch.doc.metadata.hasPendingWrites && fresh(c.at) && !(Date.now() - sentAt[id] < 15000) && !(chat?.id === id && !document.hidden)) notify('رسالة جديدة: ' + c.name, c.last); }); chats = s.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => (b.at?.seconds || 9e12) - (a.at?.seconds || 9e12)); const b = $('msgCnt'); b.textContent = chats.length; b.style.display = chats.length ? 'inline-block' : 'none'; }, fail);
-  onSnapshot(collection(db, 'vip'), x => { vips = x.docs.map(d => ({id: d.id, ...d.data()})); drawStories(); draw(); window.redrawVip?.(); }, e => console.error(e));
+  onSnapshot(collection(db, 'vip'), x => { vips = x.docs.map(d => ({id: d.id, ...d.data()})); drawStories(); window.redrawVip?.(); }, e => console.error(e));
   isAdmin = (await getDoc(doc(db, 'admins', me))).exists();
   if (isAdmin || location.hash === '#admin') $('admBtn').style.display = '';
 }).catch(fail);
