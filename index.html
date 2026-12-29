@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://cdnjs.cloudflare.com">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
-<title>قطع غيار سيارات وشاحنات جديدة مستعملة رابش</title>
+<title>قطع غيار سيارات وشاحنات جديدة مستعملة أوتو كار</title>
 <style>
 :root{--p:#0284c7;--pd:#0f172a;--a:#10b981;--bg:#f1f5f9;--c:#fff;--t:#1e293b;--m:#64748b;--b:#e2e8f0}
 *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif}
@@ -107,7 +107,7 @@ body.dark #txt{-webkit-text-fill-color:#e5e7eb;color:#e5e7eb;background:#0f1a2c}
 <body>
 <div id="toast" onclick="this.style.display='none'"></div>
 <header>
-<h1>🛡️ قطع غيار سيارات وشاحنات جديدة مستعملة رابش</h1>
+<h1><img src="icon-192.png" alt="" style="width:34px;height:34px;border-radius:8px;vertical-align:middle;margin-left:6px">قطع غيار سيارات وشاحنات جديدة مستعملة أوتو كار</h1>
 
 <div class="acts">
 <button class="pill" onclick="install()" id="insBtn">📲 تثبيت</button>
@@ -176,7 +176,7 @@ body.dark #txt{-webkit-text-fill-color:#e5e7eb;color:#e5e7eb;background:#0f1a2c}
 <div id="vipM" class="modal"><div class="mbody"><div class="mhead"><h3>⭐ باقة VIP</h3><button class="cls" onclick="closeVip()">&times;</button></div><div id="vipBody"></div></div></div>
 <div id="se" class="modal"><div class="mbody"><div class="mhead"><h3>تعديل المحل</h3><button class="cls" onclick="closeShopEdit()">&times;</button></div><label>اسم المحل<input id="sName" maxlength="100"></label><label>العنوان والتخصص<input id="sLoc" maxlength="500"></label><label>الهاتف<input id="sPh" type="tel" maxlength="10"></label><label>المنطقة<select id="sCity"></select></label><label>التصنيف<select id="sCat" multiple></select></label><label>رابط الخريطة<input id="sMap" type="url"></label><label>صورة جديدة (اختياري)<input type="file" accept="image/*" id="sImg"></label><button class="sub" id="sSave" onclick="saveShop()">حفظ</button></div></div>
 <div id="role" class="modal"><div class="mbody">
-<h2>أهلاً بك في رابش</h2><p>كيف تريد الدخول؟</p>
+<h2>أهلاً بك في أوتو كار</h2><p>كيف تريد الدخول؟</p>
 <button class="sub" onclick="setRole('customer')">👤 زبون / عميل</button>
 <button class="sub" style="background:var(--a)" onclick="setRole('owner')">🏪 محل / صاحب مشروع</button>
 </div></div>
@@ -195,12 +195,12 @@ body.dark #txt{-webkit-text-fill-color:#e5e7eb;color:#e5e7eb;background:#0f1a2c}
 let ev = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ev = e; });
 (() => {
-  const icon = n => { const c = document.createElement('canvas'); c.width = c.height = n; const x = c.getContext('2d'); x.fillStyle = '#0f172a'; x.fillRect(0, 0, n, n); x.fillStyle = '#fbbf24'; x.font = 'bold ' + n * 0.28 + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('رابش', n / 2, n / 2); return c.toDataURL('image/png'); };
   const url = location.origin + location.pathname;
-  const m = {name: 'رابش لقطع الغيار', short_name: 'رابش', start_url: url, scope: url.replace(/[^/]*$/, ''), display: 'standalone', lang: 'ar', dir: 'rtl', background_color: '#f1f5f9', theme_color: '#0f172a', icons: [192, 512].map(n => ({src: icon(n), sizes: n + 'x' + n, type: 'image/png'}))};
+  const m = {name: 'أوتو كار لقطع الغيار', short_name: 'أوتو كار', start_url: url, scope: url.replace(/[^/]*$/, ''), display: 'standalone', lang: 'ar', dir: 'rtl', background_color: '#f1f5f9', theme_color: '#000000', icons: [192, 512].map(n => ({src: new URL('icon-' + n + '.png', url).href, sizes: n + 'x' + n, type: 'image/png'}))};
   const add = (rel, href) => { const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.append(l); };
   add('manifest', URL.createObjectURL(new Blob([JSON.stringify(m)], {type: 'application/manifest+json'})));
-  add('apple-touch-icon', icon(180));
+  add('apple-touch-icon', new URL('icon-192.png', url).href);
+  add('icon', new URL('icon-192.png', url).href);
 })();
 async function install() {
   if (ev) { ev.prompt(); await ev.userChoice; ev = null; return; }
@@ -348,7 +348,7 @@ async function askNotify() {
   if (!window.Notification || !navigator.serviceWorker) { alert('الإشعارات غير مدعومة هنا. في الآيفون أضف التطبيق إلى الشاشة الرئيسية أولاً، وفي الأندرويد استعمل Chrome.'); return; }
   const p = await Notification.requestPermission();
   bellUI();
-  if (p === 'granted') notify('رابش', 'تم تفعيل الإشعارات'); else alert('الإشعارات مرفوضة، فعّلها من إعدادات الموقع.');
+  if (p === 'granted') notify('أوتو كار', 'تم تفعيل الإشعارات'); else alert('الإشعارات مرفوضة، فعّلها من إعدادات الموقع.');
 }
 function notify(title, body) {
   $('toast').textContent = '🔔 ' + title + ': ' + body; $('toast').style.display = 'block';
@@ -385,7 +385,7 @@ function partsFound(q, city) {
   if (!found.length) return '';
   return '<h3 style="margin:8px 0">🔩 قطع في المحلات</h3>' + found.map(i => { const shopId = i.shop || data.find(x => x.owner === i.owner && shopTypes.includes(x.type))?.id; const sid = okId(shopId) ? shopId : ''; return `<div class="card">${pic(i.img)}<h3>${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span>${priceOf(i) ? `<span class="tag">${priceOf(i)} د.ل</span>` : ''}<br>${esc((i.vin || '') + ' ' + descOf(i))}</p><div class="cacts">${sid ? `<button class="abtn chatbtn" onclick="openShop('${sid}')">🏬 صفحة المحل</button>` : ''}<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a><button class="abtn" onclick="report('${i.id}')">🚩 إبلاغ</button></div></div>`; }).join('');
 }
-function report(id) { const i = find(id); if (i) window.open(WA + SUPPORT + '?text=' + encodeURIComponent(`بلاغ عن إعلان في رابش\nالاسم: ${i.name}\nالهاتف: ${i.ph}\nالمعرّف: ${id}\nالسبب: `)); }
+function report(id) { const i = find(id); if (i) window.open(WA + SUPPORT + '?text=' + encodeURIComponent(`بلاغ عن إعلان في أوتو كار\nالاسم: ${i.name}\nالهاتف: ${i.ph}\nالمعرّف: ${id}\nالسبب: `)); }
 function draw() {
   load();
   const q = norm($('q').value.trim()), city = $('city').value;
@@ -421,7 +421,7 @@ function zoom(id) { closeChat(); const i = find(id); $('cTit').textContent = i.n
 async function openShop(id) { try { const d = await getDoc(doc(db, 'items', id)); if (!d.exists()) { alert('هذا المحل لم يعد موجوداً.'); return; } if (shopStop) shopStop(); shop = {id, ...d.data()}; shopData = [shop]; mineOnly = false; shopStop = onSnapshot(query(collection(db, 'items'), where('owner', '==', shop.owner)), s => { shopData = rowsOf(s); draw(); }, fail); draw(); $('list').scrollIntoView(); } catch (err) { fail(err); } }
 function closeShop() { if (shopStop) shopStop(); shopStop = null; if (tab === 'parts') tab = shop && shop.type !== 'parts' && cfg[shop.type] ? shop.type : 'shops'; shop = null; shopData = []; sq = ''; }
 function leaveShop() { const k = shop.type; history.replaceState(null, '', location.pathname); sw(cfg[k] && k !== 'parts' ? k : 'shops'); }
-function shareShop() { const url = location.origin + location.pathname + '#shop-' + shop.id; const text = `🏬 ${shop.name}\nشاهد بضاعتنا في رابش:\n${url}`; if (navigator.share) navigator.share({text}).catch(() => {}); else window.open(WA + '?text=' + encodeURIComponent(text)); }
+function shareShop() { const url = location.origin + location.pathname + '#shop-' + shop.id; const text = `🏬 ${shop.name}\nشاهد بضاعتنا في أوتو كار:\n${url}`; if (navigator.share) navigator.share({text}).catch(() => {}); else window.open(WA + '?text=' + encodeURIComponent(text)); }
 function showMine() { closeShop(); mineOnly = !mineOnly; draw(); if (mineOnly) $('list').scrollIntoView({block: 'center'}); }
 function share(id) { const i = find(id); const text = `${i.name}\n${i.city} - ${i.loc}\n📞 ${i.ph}\n${location.href}`; if (navigator.share) navigator.share({text}).catch(() => {}); else window.open(WA + '?text=' + encodeURIComponent(text)); }
 function sw(k) { closeShop(); mineOnly = false; tab = k; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.k === k)); $('fab').textContent = '+ ' + cfg[k][0]; const a = {trucks: 'شاحنات', bikes: 'دراجات', generators: 'مولدات'}[k]; if (a) $('iCat').value = a; draw(); }
