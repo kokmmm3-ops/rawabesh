@@ -107,6 +107,7 @@ body.dark #txt{-webkit-text-fill-color:#e5e7eb;color:#e5e7eb;background:#0f1a2c}
 .story i{box-shadow:0 0 0 3px #ec489955,0 4px 12px #f59e0b66}
 @media (max-width:640px){input,select{font-size:16px}}
 .card img{cursor:pointer}#delChat{background:0;border:0;font-size:1.2rem;margin-right:auto;display:none}
+.thumbs{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}.card .thumbs img,#pvs img{width:64px;height:64px;flex:none;object-fit:cover;border-radius:8px;margin:0}
 </style>
 </head>
 <body>
@@ -157,10 +158,10 @@ body.dark #txt{-webkit-text-fill-color:#e5e7eb;color:#e5e7eb;background:#0f1a2c}
 <label>التصنيف / النوع (يمكنك اختيار أكثر من تصنيف)<select id="iCat"></select></label>
 <label>المنطقة<select id="iCity"></select></label>
 <div class="img-pick-row">
-<label>صورة (اختياري)<input type="file" id="iPho" accept="image/*" onchange="upImg(event)"></label>
+<label>صورة (اختياري)<input type="file" id="iPho" accept="image/*" multiple onchange="upImg(event)"></label>
 <label>التقط بالكاميرا<input type="file" accept="image/*" capture="environment" onchange="upImg(event)"></label>
 </div>
-<img id="prev" alt="معاينة الصورة">
+<div class="thumbs" id="pvs"></div><img id="prev" alt="معاينة الصورة">
 <label><span id="lLbl"></span><input id="iLoc" required></label>
 <label id="qGrp">الكمية<input type="number" id="iQty" min="1" inputmode="numeric" value="1"></label>
 <label id="pGrp">السعر بالدينار الليبي (اختياري)<input type="number" id="iPrice" min="0" inputmode="numeric"></label>
@@ -412,7 +413,7 @@ function draw() {
   const head = shop ? (owned && auth.currentUser?.isAnonymous ? `<button class="mine" onclick="account()">🔐 احمِ محلك: سجّل ببريدك</button>` : '') + `<div class="banner"><div><h3>🏬 ${esc(shop.name)}</h3><p>${owned ? 'هذه صفحة محلك، أضف بضاعتك بالزر الأخضر' : 'كل بضاعة المحل'}</p></div><button onclick="shareShop()">📤 رابط المحل</button></div><button class="mine" onclick="leaveShop()">↩️ رجوع</button>` : '';
   if (shop) { $('list').innerHTML = head + shopView(owned); filterShop(sq); return; }
   const moreBtn = !mineOnly && subKey === tab + '|' + pageN && tabData.length >= pageN ? '<button class="mine" onclick="more()">⬇️ عرض المزيد</button>' : '';
-  $('list').innerHTML = head + (rows.map(i => `<div class="card ${i.vip ? 'vip' : ''}">${pic(i.img)}<h3>${i.vip ? '⭐ ' : ''}${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span><span class="tag">${esc(i.cat)}</span>${i.sold ? '<span class="tag">✅ تم البيع</span>' : ''}<br>${esc(i.loc)}</p><div class="cacts">${!shop && shopTypes.includes(i.type) ? `<button class="abtn chatbtn" onclick="openShop('${i.id}')">🏬 صفحة المحل</button>` : ''}${i.owner === me && priced.includes(i.type) ? `<button class="abtn" onclick="sold('${i.id}')">${i.sold ? '↩️ متوفر من جديد' : '✅ تم البيع'}</button>` : ''}${i.owner !== me && !i.sold ? `<button class="abtn chatbtn" onclick="startChat('${i.id}')">💬 مراسلة وصور</button>` : ''}${i.sold ? '' : `<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a>`}<button class="abtn" onclick="share('${i.id}')">📤 مشاركة</button>${i.owner !== me ? `<button class="abtn" onclick="report('${i.id}')">🚩 إبلاغ</button>` : ''}${/^https:\/\//.test(i.map) ? `<a class="abtn" target="_blank" rel="noopener" href="${esc(i.map)}">📍 الخريطة</a>` : ''}${isAdm ? `<button class="abtn" onclick="vip('${i.id}')">${(shopTypes.includes(i.type) ? vips.some(v => v.id === i.id) : i.vip) ? '✖️ إلغاء VIP' : '⭐ تمييز'}</button>` : ''}${isAdm || i.owner === me ? `<button class="abtn del" onclick="del('${i.id}')">حذف</button>` : ''}</div></div>`).join('') || `<div class="empty">${mineOnly ? 'ليس لديك إعلانات بعد.' : 'لا توجد نتائج في هذا القسم حالياً، كن أول من يضيف.'}${q && !mineOnly ? '<button class="sub" style="margin-top:12px" onclick="askPart()">📣 لم تجدها؟ اطلبها ليصل الجميع</button>' : ''}</div>`) + moreBtn + (q && !mineOnly ? partsFound(q, city) : '');
+  $('list').innerHTML = head + (rows.map(i => `<div class="card ${i.vip ? 'vip' : ''}">${pic(i.img)}${thumbs(i)}<h3>${i.vip ? '⭐ ' : ''}${esc(i.name)}</h3><p><span class="tag">${esc(i.city)}</span><span class="tag">${esc(i.cat)}</span>${i.sold ? '<span class="tag">✅ تم البيع</span>' : ''}<br>${esc(i.loc)}</p><div class="cacts">${!shop && shopTypes.includes(i.type) ? `<button class="abtn chatbtn" onclick="openShop('${i.id}')">🏬 صفحة المحل</button>` : ''}${i.owner === me && priced.includes(i.type) ? `<button class="abtn" onclick="sold('${i.id}')">${i.sold ? '↩️ متوفر من جديد' : '✅ تم البيع'}</button>` : ''}${i.owner !== me && !i.sold ? `<button class="abtn chatbtn" onclick="startChat('${i.id}')">💬 مراسلة وصور</button>` : ''}${i.sold ? '' : `<a class="abtn call" href="tel:${esc(i.ph)}">📞 اتصال</a><a class="abtn wa" target="_blank" href="${WA}218${esc(String(i.ph).slice(1))}">واتساب</a>`}<button class="abtn" onclick="share('${i.id}')">📤 مشاركة</button>${i.owner === me ? `<button class="abtn" onclick="addPhotos('${i.id}')">📷 إضافة صور</button>${allPics(i).length ? `<button class="abtn" onclick="clearPhotos('${i.id}')">🧹 حذف الصور</button>` : ''}` : ''}${i.owner !== me ? `<button class="abtn" onclick="report('${i.id}')">🚩 إبلاغ</button>` : ''}${/^https:\/\//.test(i.map) ? `<a class="abtn" target="_blank" rel="noopener" href="${esc(i.map)}">📍 الخريطة</a>` : ''}${isAdm ? `<button class="abtn" onclick="vip('${i.id}')">${(shopTypes.includes(i.type) ? vips.some(v => v.id === i.id) : i.vip) ? '✖️ إلغاء VIP' : '⭐ تمييز'}</button>` : ''}${isAdm || i.owner === me ? `<button class="abtn del" onclick="del('${i.id}')">حذف</button>` : ''}</div></div>`).join('') || `<div class="empty">${mineOnly ? 'ليس لديك إعلانات بعد.' : 'لا توجد نتائج في هذا القسم حالياً، كن أول من يضيف.'}${q && !mineOnly ? '<button class="sub" style="margin-top:12px" onclick="askPart()">📣 لم تجدها؟ اطلبها ليصل الجميع</button>' : ''}</div>`) + moreBtn + (q && !mineOnly ? partsFound(q, city) : '');
   if (loading && !mineOnly && !rows.length) $('list').innerHTML = '<div class="empty">⏳ جاري التحميل...</div>';
 }
 function shopView(owned) {
@@ -429,7 +430,7 @@ function shopView(owned) {
   }).join('');
   return contact + `<div class="srow"><input placeholder="🔍 ابحث بالاسم أو رقم الهيكل" value="${esc(sq)}" oninput="filterShop(this.value)"></div><table class="tbl"><tr><th style="width:8%">#</th><th>القطعة</th><th style="width:14%">المتوفر</th>${mine ? '<th style="width:13%">المباع</th>' : ''}<th style="width:17%">السعر</th><th style="width:17%">الصورة</th></tr>${body}</table>` + (mine ? `<div class="card"><h3>📊 ملخص المحل</h3><p>الأصناف: ${items.length}<br>القطع المتوفرة: ${items.reduce((t, i) => t + Math.max(0, qtyOf(i) - soldOf(i)), 0)}<br>القطع المباعة: ${total}<br>قيمة المبيعات (بالسعر الحالي): ${items.reduce((t, i) => t + soldOf(i) * priceOf(i), 0).toLocaleString('en')} د.ل<br>قيمة المخزون: ${items.reduce((t, i) => t + Math.max(0, qtyOf(i) - soldOf(i)) * priceOf(i), 0).toLocaleString('en')} د.ل</p><button class="mine" onclick="exportCsv()">⬇️ تنزيل الجرد (Excel)</button></div>` : '');
 }
-function zoom(id) { closeChat(); $('delChat').style.display = 'none'; const i = find(id); $('cTit').textContent = i.name; $('bar').style.display = 'none'; $('msgs').innerHTML = pic(i.img).replace('<img ', '<img style="max-width:100%" '); $('chat').classList.add('open'); }
+function zoom(id) { closeChat(); $('delChat').style.display = 'none'; const i = find(id); $('cTit').textContent = i.name; $('bar').style.display = 'none'; $('msgs').innerHTML = allPics(i).map(u => pic(u).replace('<img ', '<img style="max-width:100%" ')).join(''); $('chat').classList.add('open'); }
 async function openShop(id) { try { const d = await getDoc(doc(db, 'items', id)); if (!d.exists()) { alert('هذا المحل لم يعد موجوداً.'); return; } if (shopStop) shopStop(); shop = {id, ...d.data()}; shopData = [shop]; mineOnly = false; shopStop = onSnapshot(query(collection(db, 'items'), where('owner', '==', shop.owner)), s => { shopData = rowsOf(s); draw(); }, fail); draw(); $('list').scrollIntoView(); } catch (err) { fail(err); } }
 function closeShop() { if (shopStop) shopStop(); shopStop = null; if (tab === 'parts') tab = shop && shop.type !== 'parts' && cfg[shop.type] ? shop.type : 'shops'; shop = null; shopData = []; sq = ''; }
 function leaveShop() { const k = shop.type; history.replaceState(history.state, '', location.pathname); sw(cfg[k] && k !== 'parts' ? k : 'shops'); }
@@ -459,7 +460,7 @@ async function saveEdit() {
   const left = Math.max(0, Math.floor(num(tr.querySelector('.q').value))), price = num(tr.querySelector('.p').value), out = soldOf(i);
   const rest = tr.querySelector('.d').value.trim();
   const change = {ed: Date.now(), name, vin: tr.querySelector('.v').value.trim(), loc: (`📦 ${left + out} - ` + (price > 0 ? `💰 ${price} د.ل - ` : '') + rest).slice(0, 500), sold: left === 0, soldN: out};
-  if (tr.img) change.img = tr.img;
+  if (tr.img) { change.img = tr.img; change.imgs = tr.imgs || []; }
   $('bSave').disabled = true;
   try { await sync(updateDoc(doc(db, 'items', i.id), change)); closeBulk(); } catch (err) { fail(err); }
   $('bSave').disabled = false;
@@ -469,8 +470,8 @@ function closeBulk() { $('bulk').classList.remove('open'); }
 function renum() { [...$('rows').children].forEach((tr, n) => tr.cells[0].textContent = base + n + 1); }
 function addRow() {
   const tr = document.createElement('tr');
-  tr.innerHTML = '<td></td><td><input class="n" maxlength="100"><input class="v" maxlength="30" placeholder="رقم الهيكل"><input class="d" maxlength="120" placeholder="الوصف / الضمان"></td><td><input class="q" inputmode="numeric" value="1"></td><td><input class="p" inputmode="decimal"></td><td><label class="pick">📷<input type="file" accept="image/*" capture="environment"></label> <label class="pick">🖼️<input type="file" accept="image/*"></label><span class="ok"></span></td>';
-  tr.querySelectorAll('[type=file]').forEach(el => el.onchange = async e => { const f = e.target.files[0]; if (!f) return; tr.img = await shrink(f); tr.querySelector('.ok').textContent = '✅'; });
+  tr.innerHTML = '<td></td><td><input class="n" maxlength="100"><input class="v" maxlength="30" placeholder="رقم الهيكل"><input class="d" maxlength="120" placeholder="الوصف / الضمان"></td><td><input class="q" inputmode="numeric" value="1"></td><td><input class="p" inputmode="decimal"></td><td><label class="pick">📷<input type="file" accept="image/*" capture="environment"></label> <label class="pick">🖼️<input type="file" accept="image/*" multiple></label><span class="ok"></span></td>';
+  tr.querySelectorAll('[type=file]').forEach(el => el.onchange = async () => { const have = tr.img ? 1 + tr.imgs.length : 0, got = await pickMany(el.files, have); el.value = ''; if (!got.length) return; if (!tr.img) { tr.img = got.shift(); tr.imgs = []; } tr.imgs.push(...got); tr.querySelector('.ok').textContent = '✅' + (1 + tr.imgs.length); });
   $('rows').append(tr); renum();
 }
 async function saveRows() {
@@ -481,7 +482,7 @@ async function saveRows() {
   try {
     for (const tr of list) {
       const q = Math.max(1, Math.floor(num(tr.querySelector('.q').value))), price = num(tr.querySelector('.p').value);
-      await sync(addDoc(collection(db, 'items'), { shop: shop.id, vin: tr.querySelector('.v').value.trim(), owner: me, type: 'parts', name: tr.querySelector('.n').value.trim(), cat: 'عام', city: shop.city, loc: `📦 ${q} - ` + (price > 0 ? `💰 ${price} د.ل - ` : '') + tr.querySelector('.d').value.trim(), ph: shop.ph, map: '', img: tr.img || '', vip: false, at: serverTimestamp() }));
+      await sync(addDoc(collection(db, 'items'), { shop: shop.id, vin: tr.querySelector('.v').value.trim(), owner: me, type: 'parts', name: tr.querySelector('.n').value.trim(), cat: 'عام', city: shop.city, loc: `📦 ${q} - ` + (price > 0 ? `💰 ${price} د.ل - ` : '') + tr.querySelector('.d').value.trim(), ph: shop.ph, map: '', img: tr.img || '', ...(tr.imgs?.length && {imgs: tr.imgs}), vip: false, at: serverTimestamp() }));
       tr.remove();
     }
     closeBulk();
@@ -517,10 +518,27 @@ function sell(id) {
   updateDoc(doc(db, 'items', id), {soldN: (Number(i.soldN) || 0) + n, sold: n === left}).catch(fail);
 }
 function unsell(id) { const i = find(id); updateDoc(doc(db, 'items', id), {soldN: Math.max(0, (Number(i.soldN) || 0) - 1), sold: false}).catch(fail); }
-function openM(k) { if (shop && !k) { openBulk(); return; } if (k) sw(k); if (!shop && shopTypes.includes(tab) && needAcc()) { account(); return; } if (shop) tab = 'parts'; const c = cfg[tab]; $('frm').reset(); const a = {trucks: 'شاحنات', bikes: 'دراجات', generators: 'مولدات'}[tab]; $('iCat').value = a || 'عام'; imgB64 = ''; $('prev').style.display = 'none'; $('mTit').textContent = c[1]; $('nLbl').textContent = c[2]; $('lLbl').textContent = c[3]; $('pGrp').style.display = priced.includes(tab) ? 'block' : 'none'; $('wGrp').style.display = priced.includes(tab) ? 'block' : 'none'; $('qGrp').style.display = tab === 'parts' ? 'block' : 'none'; $('mGrp').style.display = tab === 'requests' ? 'none' : 'block'; if (shop) { $('iCity').value = shop.city; $('iPh').value = shop.ph; } $('mod').classList.add('open'); }
+function openM(k) { if (shop && !k) { openBulk(); return; } if (k) sw(k); if (!shop && shopTypes.includes(tab) && needAcc()) { account(); return; } if (shop) tab = 'parts'; const c = cfg[tab]; $('frm').reset(); const a = {trucks: 'شاحنات', bikes: 'دراجات', generators: 'مولدات'}[tab]; $('iCat').value = a || 'عام'; imgB64 = ''; extra = []; $('pvs').innerHTML = ''; $('prev').style.display = 'none'; $('mTit').textContent = c[1]; $('nLbl').textContent = c[2]; $('lLbl').textContent = c[3]; $('pGrp').style.display = priced.includes(tab) ? 'block' : 'none'; $('wGrp').style.display = priced.includes(tab) ? 'block' : 'none'; $('qGrp').style.display = tab === 'parts' ? 'block' : 'none'; $('mGrp').style.display = tab === 'requests' ? 'none' : 'block'; if (shop) { $('iCity').value = shop.city; $('iPh').value = shop.ph; } $('mod').classList.add('open'); }
 function closeM() { $('mod').classList.remove('open'); }
-function shrink(f) { return new Promise((ok, no) => { const img = new Image(); img.onload = () => { let w = Math.min(800, img.width), out; do { const cv = document.createElement('canvas'); cv.width = w; cv.height = img.height * w / img.width; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); out = cv.toDataURL('image/jpeg', 0.6); w *= 0.8; } while (out.length > 390000); URL.revokeObjectURL(img.src); ok(out); }; img.onerror = no; img.src = URL.createObjectURL(f); }); }
-async function upImg(e) { const f = e.target.files[0]; if (!f) return; imgB64 = await shrink(f); $('prev').src = imgB64; $('prev').style.display = 'block'; }
+function shrink(f, max = 390000) { return new Promise((ok, no) => { const img = new Image(); img.onload = () => { let w = Math.min(800, img.width), out; do { const cv = document.createElement('canvas'); cv.width = w; cv.height = img.height * w / img.width; cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); out = cv.toDataURL('image/jpeg', 0.6); w *= 0.8; } while (out.length > max); URL.revokeObjectURL(img.src); ok(out); }; img.onerror = no; img.src = URL.createObjectURL(f); }); }
+let extra = [];
+async function pickMany(files, have) { const out = []; for (const f of [...files].slice(0, 5 - have)) out.push(await shrink(f, have + out.length ? 140000 : 390000)); return out; }
+async function upImg(e) {
+  const got = await pickMany(e.target.files, (imgB64 ? 1 : 0) + extra.length); e.target.value = '';
+  if (!got.length) return; if (!imgB64) imgB64 = got.shift(); extra.push(...got);
+  $('prev').src = imgB64; $('prev').style.display = 'block'; $('pvs').innerHTML = extra.map(pic).join('');
+}
+const allPics = i => [i.img, ...(Array.isArray(i.imgs) ? i.imgs : [])].filter(okImg);
+const thumbs = i => allPics(i).length > 1 ? `<div class="thumbs">${allPics(i).slice(1).map(pic).join('')}</div>` : '';
+function addPhotos(id) {
+  const el = document.createElement('input'); el.type = 'file'; el.accept = 'image/*'; el.multiple = true;
+  el.onchange = async () => {
+    const i = find(id), old = allPics(i); if (old.length >= 5) { alert('الحد 5 صور. احذف الصور ثم أضف من جديد.'); return; }
+    try { const all = [...old, ...await pickMany(el.files, old.length)]; await sync(updateDoc(doc(db, 'items', id), {img: all[0] || '', imgs: all.slice(1), ed: Date.now()})); } catch (e) { fail(e); }
+  };
+  el.click();
+}
+function clearPhotos(id) { if (confirm('حذف كل صور هذا الإعلان؟')) updateDoc(doc(db, 'items', id), {img: '', imgs: [], ed: Date.now()}).catch(fail); }
 async function save(e) {
   e.preventDefault();
   if (!me) { alert('انتظر حتى يتم الاتصال.'); return; }
@@ -535,7 +553,7 @@ async function save(e) {
   const btn = e.target.querySelector('.sub');
   btn.disabled = true;
   try {
-    await sync(addDoc(collection(db, 'items'), { owner: me, type: tab, name: $('iName').value.trim().slice(0, 100), cat: [...$('iCat').selectedOptions].map(o => o.value).join('، ') || 'عام', city: $('iCity').value, loc, ph, map: tab === 'requests' ? '' : mapUrl, img: imgB64, vip: false, at: serverTimestamp() }));
+    await sync(addDoc(collection(db, 'items'), { owner: me, type: tab, name: $('iName').value.trim().slice(0, 100), cat: [...$('iCat').selectedOptions].map(o => o.value).join('، ') || 'عام', city: $('iCity').value, loc, ph, map: tab === 'requests' ? '' : mapUrl, img: imgB64, ...(extra.length && {imgs: extra}), vip: false, at: serverTimestamp() }));
     closeM();
   } catch (err) { fail(err); }
   btn.disabled = false;
@@ -639,7 +657,7 @@ window.addEventListener('popstate', () => {
   clearTimeout(toastT); toastT = setTimeout(() => $('toast').style.display = 'none', 2500);
 });
 $('list').addEventListener('click', e => { if (e.target.matches('.card img')) bigImg(e.target.src); });
-Object.assign(window, {editMsg, hideChat, report, more, askPart, theme, editShop, closeShopEdit, saveShop, exportCsv, askNotify, openVip, closeVip, pickReceipt, copyTxt, saveQr, sendVip, setRank, dropVip, bigImg, delMsg, filterShop, editItem, record, stopRec, account, closeAcc, register, login, forgot, addRow, saveRows, closeBulk, sell, unsell, draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, askRole, setRole, zoom, toggleAdm, vip, del, showMine, share, openShop, leaveShop, shareShop, sold});
+Object.assign(window, {addPhotos, clearPhotos, editMsg, hideChat, report, more, askPart, theme, editShop, closeShopEdit, saveShop, exportCsv, askNotify, openVip, closeVip, pickReceipt, copyTxt, saveQr, sendVip, setRank, dropVip, bigImg, delMsg, filterShop, editItem, record, stopRec, account, closeAcc, register, login, forgot, addRow, saveRows, closeBulk, sell, unsell, draw, sw, openM, closeM, upImg, save, startChat, inbox, openInbox, closeChat, sendText, sendImg, askRole, setRole, zoom, toggleAdm, vip, del, showMine, share, openShop, leaveShop, shareShop, sold});
 draw();
 if (!role) askRole();
 auth.authStateReady().then(() => auth.currentUser ? {user: auth.currentUser} : signInAnonymously(auth)).then(async r => {
